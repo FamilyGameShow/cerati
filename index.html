@@ -1,115 +1,35 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CERATI - Mi Herramienta para Conferencias</title>
-<style>
-  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Arial;background:#0a0a0a;color:#fff;padding:16px}
-  h1{font-size:28px;margin:0} h1 span{color:#facc15} .sub{color:#aaa;margin:6px 0 16px}
-  input{width:100%;padding:14px;font-size:18px;border-radius:12px;border:1px solid #333;background:#1a1a1a;color:#fff;outline:none}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-  .chip{padding:8px 14px;border-radius:999px;background:#222;border:1px solid #333;cursor:pointer;font-size:14px}
-  .chip.active{background:#facc15;color:#000;font-weight:700}
-  .grid{display:grid;gap:12px}
-  .card{background:#161616;border:1px solid #222;border-radius:16px;padding:14px;cursor:pointer}
-  .card b{font-size:18px} .tag{font-size:12px;color:#facc15}
-  .frase{font-style:italic;color:#ddd;margin:10px 0;font-size:15px;line-height:1.4}
-  .meta{font-size:12px;color:#888}
-  .btn{width:100%;padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;margin-top:10px}
-  .btn-conferencia{background:#facc15;color:#000}
-  .btn-nota{background:#222;color:#fff}
-  textarea{width:100%;background:#1a1a1a;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px}
-  #conf{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:30px;text-align:center;flex-direction:column;justify-content:center}
-  #conf h2{font-size:8vw;line-height:1.1;margin:0}
-  #conf p{font-size:4vw;color:#facc15}
-  #conf button{margin:20px auto;padding:14px 22px;border-radius:999px;border:0;background:#fff;font-weight:800}
-  .top{display:flex;justify-content:space-between;align-items:center}
-  .count{color:#aaa;font-size:13px;margin:10px 0}
-</style>
-</head>
-<body>
-<div class="top"><h1>CERATI <span>para Conferencias</span></h1><span>🎙️</span></div>
-<p class="sub">Buscá por palabra, tema o frase. Tocá una canción para usarla en vivo.</p>
-
-<input id="buscador" placeholder="Escribí: mar, luz, ciudad, amor, viaje..." oninput="filtrar()">
-
-<div class="chips" id="chips">
-  <div class="chip active" onclick="setTema('todos',this)">Todos</div>
-  <div class="chip" onclick="setTema('mar',this)">🌊 Mar / Agua</div>
-  <div class="chip" onclick="setTema('amor',this)">❤️ Amor</div>
-  <div class="chip" onclick="setTema('ciudad',this)">🏙️ Ciudad</div>
-  <div class="chip" onclick="setTema('viaje',this)">✈️ Viaje</div>
-  <div class="chip" onclick="setTema('despedida',this)">👋 Despedida</div>
-</div>
-
-<div class="count" id="count"></div>
-<div class="grid" id="lista"></div>
-
-<div id="conf">
-  <h2 id="confFrase"></h2>
-  <p id="confCancion"></p>
-  <button onclick="cerrarConf()">✕ SALIR DE MODO CONFERENCIA</button>
-</div>
-
-<script>
-const canciones = [
-  {titulo:"Bocanada", disco:"Bocanada (1999)", tema:"mar", frase:"El mar es un desierto sin fin, y yo naufrago en tu mirar.", ejemplo:"Usar para hablar de inmensidad, de perderse en alguien."},
-  {titulo:"Crimen", disco:"Ahí Vamos (2006)", tema:"amor", frase:"No me pidas que te olvide, si me estás dejando sin tu amor.", ejemplo:"El amor como delito, la culpa."},
-  {titulo:"Deja Vu", disco:"Fuerza Natural (2009)", tema:"viaje", frase:"Vuelvo a ver el mar, vuelvo a sentir que todo vuelve a empezar.", ejemplo:"El eterno retorno, Cerati vuelve al mar."},
-  {titulo:"Puente", disco:"Bocanada (1999)", tema:"ciudad", frase:"Cruza el amor, yo cruzaré los dedos.", ejemplo:"Puente entre dos mundos, Buenos Aires."},
-  {titulo:"Adore", disco:"Amor Amarillo (1993)", tema:"amor", frase:"Te adoro, te adoro en mi silencio.", ejemplo:"El disco que hizo en Miramar, amor íntimo."},
-  {titulo:"Te Llevo Para Que Me Lleves", disco:"Amor Amarillo (1993)", tema:"viaje", frase:"Te llevo para que me lleves, a donde quieras ir.", ejemplo:"Viaje compartido, pareja."},
-  {titulo:"Pulsar", disco:"Amor Amarillo (1993)", tema:"mar", frase:"Pulsar, como el latido del mar en la orilla.", ejemplo:"Cerati y el pulso electrónico."},
-  {titulo:"Lago En El Cielo", disco:"Ahí Vamos (2006)", tema:"mar", frase:"Un lago en el cielo quiero ser, para reflejarte.", ejemplo:"Agua en el cielo, metáfora perfecta."},
-  {titulo:"La Excepción", disco:"Siempre Es Hoy (2002)", tema:"ciudad", frase:"La ciudad se enciende y yo me apago.", ejemplo:"Ciudad vs. interior."},
-  {titulo:"Cactus", disco:"Fuerza Natural (2009)", tema:"viaje", frase:"Voy por el desierto, con el cactus y el sol.", ejemplo:"Viaje interior, desierto."},
-  {titulo:"Magia", disco:"Fuerza Natural (2009)", tema:"amor", frase:"La magia está en vos, no en lo que digo.", ejemplo:"Amor como magia."},
-  {titulo:"Rapto", disco:"Bocanada (1999)", tema:"despedida", frase:"Me llevo tu rapto, tu ausencia me quema.", ejemplo:"Despedida, rapto."},
-  {titulo:"Tabú", disco:"Bocanada (1999)", tema:"amor", frase:"Tabú, lo prohibido nos llama.", ejemplo:"Amor prohibido."},
-  {titulo:"Zona De Promesas", disco:"Amor Amarillo (1993)", tema:"despedida", frase:"Zona de promesas, donde todo puede ser.", ejemplo:"Promesas que no se cumplen."},
-  {titulo:"Lisa", disco:"Amor Amarillo (1993)", tema:"amor", frase:"Lisa, tu nombre es una canción.", ejemplo:"Para hablar de musas."},
-  {titulo:"Trátame Suavemente", disco:"Soda Stereo (1984)", tema:"amor", frase:"Trátame suavemente, no me lastimes.", ejemplo:"Soda primer disco, vulnerabilidad."},
-  {titulo:"Ciudad De La Furia", disco:"Canción Animal (1990)", tema:"ciudad", frase:"Me verás volar por la ciudad de la furia.", ejemplo:"Buenos Aires, la furia."},
-  {titulo:"De Música Ligera", disco:"Canción Animal (1990)", tema:"despedida", frase:"Nada más queda, solo música ligera.", ejemplo:"Despedida universal, himno."},
-  {titulo:"Té Para Tres", disco:"Canción Animal (1990)", tema:"despedida", frase:"Té para tres, una taza para vos, otra para él.", ejemplo:"Triángulo, despedida."},
-  {titulo:"Un Millón De Años Luz", disco:"Dynamo (1992)", tema:"viaje", frase:"No hay nada mejor que el viaje sin final.", ejemplo:"Viaje espacial, Soda experimental."}
-];
-
-let temaActual='todos';
-function setTema(t,el){
-  temaActual=t;
-  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
-  el.classList.add('active');
-  filtrar();
-}
-function filtrar(){
-  let q=document.getElementById('buscador').value.toLowerCase();
-  let filtradas=canciones.filter(c=>{
-    let okTema = temaActual==='todos' || c.tema===temaActual;
-    let okQ = !q || c.titulo.toLowerCase().includes(q) || c.frase.toLowerCase().includes(q) || c.disco.toLowerCase().includes(q) || c.tema.includes(q);
-    return okTema && okQ;
-  });
-  document.getElementById('count').innerText = filtradas.length + " resultados";
-  document.getElementById('lista').innerHTML = filtradas.map((c,i)=>`
-    <div class="card">
-      <div class="tag">${c.disco} • ${c.tema.toUpperCase()}</div>
-      <b>${c.titulo}</b>
-      <div class="frase">"${c.frase}"</div>
-      <div class="meta">💡 Para conferencia: ${c.ejemplo}</div>
-      <button class="btn btn-conferencia" onclick="abrirConf('${c.frase.replace(/'/g,"")}','${c.titulo}')">📺 MODO CONFERENCIA</button>
-      <button class="btn btn-nota" onclick="this.nextElementSibling.style.display='block'">✍️ MIS NOTAS</button>
-      <textarea style="display:none" placeholder="Acá escribí tu anécdota de esta canción... Ej: En Miramar, Cerati..."></textarea>
-    </div>
-  `).join('') || '<p>No hay resultados. Probá con otra palabra: mar, luz, ciudad.</p>';
-}
-function abrirConf(frase,titulo){
-  document.getElementById('confFrase').innerText = '"' + frase + '"';
-  document.getElementById('confCancion').innerText = '- ' + titulo + ' - CERATI';
-  let el=document.getElementById('conf'); el.style.display='flex';
-}
-function cerrarConf(){ document.getElementById('conf').style.display='none'; }
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CERATI - Conferencias</title>
+<style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:16px}input{width:100%;padding:14px;font-size:18px;border-radius:12px;background:#1a1a1a;color:#fff;border:1px solid #333}.card{background:#161616;border:1px solid #222;border-radius:16px;padding:14px;margin-top:12px}.frase{font-style:italic;color:#ddd}.btn{width:100%;padding:12px;background:#facc15;border:0;border-radius:10px;font-weight:700;margin-top:10px}#conf{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:30px;text-align:center;flex-direction:column;justify-content:center}#conf h2{font-size:8vw}</style>
+</head><body>
+<h1>CERATI <span style="color:#facc15">para Conferencias</span></h1>
+<input id="buscador" placeholder="Escribí: mar, luz, ciudad..." oninput="filtrar()">
+<div id="lista">Cargando canciones...</div>
+<div id="conf"><h2 id="confFrase"></h2><p id="confCancion"></p><button onclick="document.getElementById('conf').style.display='none'">✕ SALIR</button></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "PEGAR_ACA",
+  authDomain: "PEGAR_ACA",
+  projectId: "PEGAR_ACA",
+  storageBucket: "PEGAR_ACA",
+  messagingSenderId: "PEGAR_ACA",
+  appId: "PEGAR_ACA"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+let todas = [];
+const snap = await getDocs(collection(db, "canciones"));
+snap.forEach(d=> todas.push(d.data()));
+window.filtrar = () => {
+  let q = document.getElementById('buscador').value.toLowerCase();
+  let f = todas.filter(c => !q || c.titulo.toLowerCase().includes(q) || c.letra.toLowerCase().includes(q) || c.temas.join(' ').includes(q) || c.frase_clave.toLowerCase().includes(q));
+  document.getElementById('lista').innerHTML = f.map(c=>`
+    <div class="card"><b>${c.titulo}</b> • ${c.disco} (${c.año})<div class="frase">"${c.frase_clave}"</div><div style="font-size:13px;color:#888">💡 ${c.nota_seba||''}</div><button class="btn" onclick="abrirConf('${c.frase_clave.replace(/'/g,'')}','${c.titulo}')">📺 MODO CONFERENCIA</button><details><summary>Ver letra completa</summary><pre style="white-space:pre-wrap;font-family:inherit">${c.letra}</pre></details></div>
+  `).join('') || '<p>Sin resultados</p>';
+};
+window.abrirConf = (frase,titulo)=>{ document.getElementById('confFrase').innerText='"'+frase+'"'; document.getElementById('confCancion').innerText='- '+titulo+' -'; document.getElementById('conf').style.display='flex'; };
 filtrar();
-</script>
-</body>
-</html>
+</script></body></html>

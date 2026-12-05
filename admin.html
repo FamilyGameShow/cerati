@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel - Cargar Cerati</title>
+<style>body{font-family:system-ui;background:#0a0a0a;color:#fff;padding:20px;max-width:600px;margin:auto}input,textarea,select{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#1a1a1a;color:#fff}button{width:100%;padding:14px;background:#facc15;border:0;border-radius:10px;font-weight:800;font-size:16px}</style>
+</head><body>
+<h2>🎙️ Cargar Canción Cerati</h2>
+<input id="titulo" placeholder="Título ej: Bocanada">
+<input id="disco" placeholder="Disco ej: Bocanada">
+<input id="anio" type="number" placeholder="Año ej: 1999">
+<input id="temas" placeholder="Temas separados por coma: mar, amor, ciudad">
+<input id="frase" placeholder="Frase clave para conferencia">
+<textarea id="letra" rows="8" placeholder="Pegá la letra completa acá..."></textarea>
+<textarea id="nota" rows="3" placeholder="Tu nota / anécdota para conferencia..."></textarea>
+<button onclick="guardar()">💾 GUARDAR CANCIÓN</button>
+<p id="msg"></p>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// 👇 PEGÁ ACÁ TU CONFIG DE FIREBASE
+const firebaseConfig = {
+  apiKey: "PEGAR_ACA",
+  authDomain: "PEGAR_ACA",
+  projectId: "PEGAR_ACA",
+  storageBucket: "PEGAR_ACA",
+  messagingSenderId: "PEGAR_ACA",
+  appId: "PEGAR_ACA"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+window.guardar = async () => {
+  const data = {
+    titulo: document.getElementById('titulo').value,
+    disco: document.getElementById('disco').value,
+    año: Number(document.getElementById('anio').value),
+    temas: document.getElementById('temas').value.split(',').map(t=>t.trim().toLowerCase()),
+    frase_clave: document.getElementById('frase').value,
+    letra: document.getElementById('letra').value,
+    nota_seba: document.getElementById('nota').value,
+    creado: new Date()
+  };
+  await addDoc(collection(db, "canciones"), data);
+  document.getElementById('msg').innerText = "✅ Guardado: " + data.titulo;
+  document.querySelectorAll('input, textarea').forEach(e=>e.value='');
+}
+</script></body></html>
