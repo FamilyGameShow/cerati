@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CERATI - Conferencias</title>
-<style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:16px}input{width:100%;padding:14px;font-size:18px;border-radius:12px;background:#1a1a1a;color:#fff;border:1px solid #333;box-sizing:border-box}.card{background:#161616;border:1px solid #222;border-radius:16px;padding:14px;margin-top:12px}.frase{font-style:italic;color:#ddd;margin:8px 0}.btn{width:100%;padding:12px;background:#facc15;border:0;border-radius:10px;font-weight:700;margin-top:10px;cursor:pointer}#conf{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:30px;text-align:center;flex-direction:column;justify-content:center}#conf h2{font-size:8vw;line-height:1.1}</style>
+<title>CERATI - Diccionario</title>
+<style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:16px}input{width:100%;padding:14px;font-size:18px;border-radius:12px;background:#1a1a1a;color:#fff;border:1px solid #333;box-sizing:border-box}.card{background:#161616;border:1px solid #222;border-radius:16px;padding:14px;margin-top:12px}.dict{background:#1a1a1a;border:1px solid #facc15;border-radius:16px;padding:16px;margin-top:12px}.frag{font-style:italic;color:#ddd;margin:8px 0}.frag b{color:#facc15}.btn{width:100%;padding:12px;background:#facc15;border:0;border-radius:10px;font-weight:700;margin-top:10px;cursor:pointer}#conf{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:30px;text-align:center;flex-direction:column;justify-content:center}#conf h2{font-size:6vw;line-height:1.2}</style>
 </head><body>
-<h1>CERATI <span style="color:#facc15">para Conferencias</span></h1>
-<input id="buscador" placeholder="Escribí: mar, luz, ciudad..." oninput="filtrar()">
-<div id="lista">Cargando canciones...</div>
-<div id="conf"><h2 id="confFrase"></h2><p id="confCancion"></p><button onclick="document.getElementById('conf').style.display='none'" style="padding:14px 22px;border-radius:999px;border:0;background:#fff;font-weight:800">✕ SALIR</button></div>
+<h1>CERATI <span style="color:#facc15">Diccionario</span></h1>
+<input id="buscador" placeholder="Escribí una palabra: volver, mar, luz..." oninput="filtrar()">
+<div id="lista">Cargando...</div>
+<div id="conf"><h2 id="confTexto"></h2><p id="confSub"></p><button onclick="document.getElementById('conf').style.display='none'" style="padding:14px 22px;border-radius:999px;border:0;background:#fff;font-weight:800">✕ SALIR</button></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -21,18 +21,26 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-let todas = [];
-try {
-  const snap = await getDocs(collection(db, "canciones"));
-  snap.forEach(d=> todas.push(d.data()));
-} catch(e){ document.getElementById('lista').innerText = "Error: " + e.message; }
+let canciones=[]; let palabras={};
+const snapC = await getDocs(collection(db,"canciones")); snapC.forEach(d=> canciones.push(d.data()));
+const snapP = await getDocs(collection(db,"palabras")); snapP.forEach(d=> palabras[d.data().palabra]=d.data().interpretacion);
+function fragmento(letra, q){
+  let i = letra.toLowerCase().indexOf(q);
+  if(i===-1) return '';
+  let ini = Math.max(0,i-40); let fin = Math.min(letra.length,i+q.length+40);
+  let txt = letra.substring(ini,fin).replace(/\n/g,' ');
+  return '...'+txt.replace(new RegExp(q,'ig'), `<b>$&</b>`)+'...';
+}
 window.filtrar = () => {
-  let q = document.getElementById('buscador').value.toLowerCase();
-  let f = todas.filter(c => !q || (c.titulo||'').toLowerCase().includes(q) || (c.letra||'').toLowerCase().includes(q) || (c.temas||[]).join(' ').includes(q) || (c.frase_clave||'').toLowerCase().includes(q));
-  document.getElementById('lista').innerHTML = f.map(c=>`
-    <div class="card"><b>${c.titulo}</b> • ${c.disco} (${c.año})<div class="frase">"${c.frase_clave}"</div><div style="font-size:13px;color:#888">💡 ${c.nota_seba||''}</div><button class="btn" onclick="abrirConf('${(c.frase_clave||'').replace(/'/g,'')}','${c.titulo}')">📺 MODO CONFERENCIA</button><details style="margin-top:10px"><summary>Ver letra completa</summary><pre style="white-space:pre-wrap;font-family:inherit">${c.letra}</pre></details></div>
-  `).join('') || '<p>Sin resultados. Cargá la primera canción en admin.html</p>';
+  let q = document.getElementById('buscador').value.trim().toLowerCase();
+  if(!q){ document.getElementById('lista').innerHTML='<p>Escribí una palabra arriba.</p>'; return; }
+  let html='';
+  if(palabras[q]){ html += `<div class="dict"><b>📖 TU DICCIONARIO: "${q}"</b><p style="font-size:18px;line-height:1.5">${palabras[q]}</p><button class="btn" onclick="abrirConf('${palabras[q].replace(/'/g,"")}','Diccionario: ${q}')">📺 PROYECTAR INTERPRETACIÓN</button></div>`; }
+  let f = canciones.filter(c=> (c.letra||'').toLowerCase().includes(q));
+  html += `<p style="color:#888">${f.length} canciones dicen "${q}"</p>`;
+  html += f.map(c=>`<div class="card"><b>${c.titulo}</b> ${c.disco? '• '+c.disco:''}<div class="frag">${fragmento(c.letra||'',q)}</div>${c.interpretacion? `<div style="font-size:14px;color:#bbb">💡 ${c.interpretacion.substring(0,140)}...</div><button class="btn" onclick="abrirConf('${(c.interpretacion||'').replace(/'/g,'')}','${c.titulo}')">📺 PROYECTAR MI INTERPRETACIÓN</button>`: '<div style="font-size:13px;color:#666">Sin interpretación todavía</div>'}<details style="margin-top:10px"><summary>Ver letra completa</summary><pre style="white-space:pre-wrap;font-family:inherit">${c.letra}</pre></details></div>`).join('') || '<p>No aparece en ninguna canción todavía.</p>';
+  document.getElementById('lista').innerHTML = html;
 };
-window.abrirConf = (frase,titulo)=>{ document.getElementById('confFrase').innerText='"'+frase+'"'; document.getElementById('confCancion').innerText='- '+titulo+' -'; document.getElementById('conf').style.display='flex'; };
+window.abrirConf = (txt,sub)=>{ document.getElementById('confTexto').innerText='"'+txt+'"'; document.getElementById('confSub').innerText='- '+sub+' -'; document.getElementById('conf').style.display='flex'; };
 filtrar();
 </script></body></html>
