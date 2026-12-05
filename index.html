@@ -1,34 +1,37 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CERATI - Conferencias</title>
-<style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:16px}input{width:100%;padding:14px;font-size:18px;border-radius:12px;background:#1a1a1a;color:#fff;border:1px solid #333}.card{background:#161616;border:1px solid #222;border-radius:16px;padding:14px;margin-top:12px}.frase{font-style:italic;color:#ddd}.btn{width:100%;padding:12px;background:#facc15;border:0;border-radius:10px;font-weight:700;margin-top:10px}#conf{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:30px;text-align:center;flex-direction:column;justify-content:center}#conf h2{font-size:8vw}</style>
+<style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:16px}input{width:100%;padding:14px;font-size:18px;border-radius:12px;background:#1a1a1a;color:#fff;border:1px solid #333;box-sizing:border-box}.card{background:#161616;border:1px solid #222;border-radius:16px;padding:14px;margin-top:12px}.frase{font-style:italic;color:#ddd;margin:8px 0}.btn{width:100%;padding:12px;background:#facc15;border:0;border-radius:10px;font-weight:700;margin-top:10px;cursor:pointer}#conf{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:30px;text-align:center;flex-direction:column;justify-content:center}#conf h2{font-size:8vw;line-height:1.1}</style>
 </head><body>
 <h1>CERATI <span style="color:#facc15">para Conferencias</span></h1>
 <input id="buscador" placeholder="Escribí: mar, luz, ciudad..." oninput="filtrar()">
 <div id="lista">Cargando canciones...</div>
-<div id="conf"><h2 id="confFrase"></h2><p id="confCancion"></p><button onclick="document.getElementById('conf').style.display='none'">✕ SALIR</button></div>
+<div id="conf"><h2 id="confFrase"></h2><p id="confCancion"></p><button onclick="document.getElementById('conf').style.display='none'" style="padding:14px 22px;border-radius:999px;border:0;background:#fff;font-weight:800">✕ SALIR</button></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
-  apiKey: "PEGAR_ACA",
-  authDomain: "PEGAR_ACA",
-  projectId: "PEGAR_ACA",
-  storageBucket: "PEGAR_ACA",
-  messagingSenderId: "PEGAR_ACA",
-  appId: "PEGAR_ACA"
+  apiKey: "AIzaSyCrvk_JAqEEYFK1Ayy1xZyHq4b7ciuNF4w",
+  authDomain: "cerati-conferencias.firebaseapp.com",
+  projectId: "cerati-conferencias",
+  storageBucket: "cerati-conferencias.firebasestorage.app",
+  messagingSenderId: "536788732245",
+  appId: "1:536788732245:web:a25166185f61f4f904c7dc",
+  measurementId: "G-3D8X19QMXN"
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 let todas = [];
-const snap = await getDocs(collection(db, "canciones"));
-snap.forEach(d=> todas.push(d.data()));
+try {
+  const snap = await getDocs(collection(db, "canciones"));
+  snap.forEach(d=> todas.push(d.data()));
+} catch(e){ document.getElementById('lista').innerText = "Error: " + e.message; }
 window.filtrar = () => {
   let q = document.getElementById('buscador').value.toLowerCase();
-  let f = todas.filter(c => !q || c.titulo.toLowerCase().includes(q) || c.letra.toLowerCase().includes(q) || c.temas.join(' ').includes(q) || c.frase_clave.toLowerCase().includes(q));
+  let f = todas.filter(c => !q || (c.titulo||'').toLowerCase().includes(q) || (c.letra||'').toLowerCase().includes(q) || (c.temas||[]).join(' ').includes(q) || (c.frase_clave||'').toLowerCase().includes(q));
   document.getElementById('lista').innerHTML = f.map(c=>`
-    <div class="card"><b>${c.titulo}</b> • ${c.disco} (${c.año})<div class="frase">"${c.frase_clave}"</div><div style="font-size:13px;color:#888">💡 ${c.nota_seba||''}</div><button class="btn" onclick="abrirConf('${c.frase_clave.replace(/'/g,'')}','${c.titulo}')">📺 MODO CONFERENCIA</button><details><summary>Ver letra completa</summary><pre style="white-space:pre-wrap;font-family:inherit">${c.letra}</pre></details></div>
-  `).join('') || '<p>Sin resultados</p>';
+    <div class="card"><b>${c.titulo}</b> • ${c.disco} (${c.año})<div class="frase">"${c.frase_clave}"</div><div style="font-size:13px;color:#888">💡 ${c.nota_seba||''}</div><button class="btn" onclick="abrirConf('${(c.frase_clave||'').replace(/'/g,'')}','${c.titulo}')">📺 MODO CONFERENCIA</button><details style="margin-top:10px"><summary>Ver letra completa</summary><pre style="white-space:pre-wrap;font-family:inherit">${c.letra}</pre></details></div>
+  `).join('') || '<p>Sin resultados. Cargá la primera canción en admin.html</p>';
 };
 window.abrirConf = (frase,titulo)=>{ document.getElementById('confFrase').innerText='"'+frase+'"'; document.getElementById('confCancion').innerText='- '+titulo+' -'; document.getElementById('conf').style.display='flex'; };
 filtrar();
