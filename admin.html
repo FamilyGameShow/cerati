@@ -1,21 +1,45 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel - Cargar Cerati</title>
-<style>body{font-family:system-ui;background:#0a0a0a;color:#fff;padding:20px;max-width:600px;margin:auto}input,textarea{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#1a1a1a;color:#fff;box-sizing:border-box}button{width:100%;padding:14px;background:#facc15;border:0;border-radius:10px;font-weight:800;font-size:16px;cursor:pointer}</style>
+<title>Panel - Cerati</title>
+<style>body{font-family:system-ui;background:#0a0a0a;color:#fff;padding:16px;max-width:650px;margin:auto}.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1;padding:12px;border-radius:10px;border:1px solid #333;background:#1a1a1a;color:#fff;cursor:pointer}.tabs button.active{background:#facc15;color:#000;font-weight:800}input,textarea{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#1a1a1a;color:#fff;box-sizing:border-box}button.guardar{width:100%;padding:14px;background:#facc15;border:0;border-radius:10px;font-weight:800;font-size:16px;cursor:pointer}.item{background:#161616;border:1px solid #222;padding:10px;border-radius:10px;margin-top:8px;font-size:14px}.oculto{display:none}</style>
 </head><body>
-<h2>🎙️ Cargar Canción Cerati</h2>
+<h2>🎙️ Panel Cerati</h2>
+<div class="tabs">
+<button id="t1" class="active" onclick="ver('cancion')">Canción</button>
+<button id="t2" onclick="ver('masiva')">Carga Masiva</button>
+<button id="t3" onclick="ver('palabra')">Palabras</button>
+</div>
+
+<!-- PESTAÑA 1: CANCIÓN -->
+<div id="sec-cancion">
 <input id="titulo" placeholder="Título ej: Bocanada">
-<input id="disco" placeholder="Disco ej: Bocanada">
-<input id="anio" type="number" placeholder="Año ej: 1999">
-<input id="temas" placeholder="Temas separados por coma: mar, amor, ciudad">
-<input id="frase" placeholder="Frase clave para conferencia">
-<textarea id="letra" rows="8" placeholder="Pegá la letra completa acá..."></textarea>
-<textarea id="nota" rows="3" placeholder="Tu nota / anécdota para conferencia..."></textarea>
-<button onclick="guardar()">💾 GUARDAR CANCIÓN</button>
+<input id="disco" placeholder="Disco">
+<input id="anio" type="number" placeholder="Año">
+<textarea id="letra" rows="6" placeholder="Letra completa..."></textarea>
+<textarea id="interpretacion" rows="5" placeholder="TU INTERPRETACIÓN de esta canción..."></textarea>
+<button class="guardar" onclick="guardarCancion()">💾 GUARDAR CANCIÓN</button>
+</div>
+
+<!-- PESTAÑA 2: MASIVA -->
+<div id="sec-masiva" class="oculto">
+<p>Seleccioná todos los .txt de tu carpeta. Formato: <b>Titulo - Disco.txt</b> o <b>Titulo.txt</b></p>
+<input type="file" id="files" multiple accept=".txt">
+<div id="preview"></div>
+<button class="guardar" onclick="subirTodo()">🚀 SUBIR TODO DE UNA</button>
+</div>
+
+<!-- PESTAÑA 3: PALABRAS -->
+<div id="sec-palabra" class="oculto">
+<input id="palabra" placeholder="Palabra ej: volver">
+<textarea id="interp_palabra" rows="6" placeholder="Tu interpretación de esta palabra... ¿Qué significa volver para Cerati según vos?"></textarea>
+<button class="guardar" onclick="guardarPalabra()">📖 GUARDAR PALABRA</button>
+<p style="color:#888;font-size:13px">Esto es tu Diccionario. Lo cargás solo cuando descubrís algo. Si la palabra no está acá, la búsqueda igual muestra las canciones.</p>
+</div>
 <p id="msg"></p>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCrvk_JAqEEYFK1Ayy1xZyHq4b7ciuNF4w",
   authDomain: "cerati-conferencias.firebaseapp.com",
@@ -27,21 +51,38 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-window.guardar = async () => {
-  const data = {
-    titulo: document.getElementById('titulo').value,
-    disco: document.getElementById('disco').value,
-    año: Number(document.getElementById('anio').value),
-    temas: document.getElementById('temas').value.split(',').map(t=>t.trim().toLowerCase()),
-    frase_clave: document.getElementById('frase').value,
-    letra: document.getElementById('letra').value,
-    nota_seba: document.getElementById('nota').value,
-    creado: new Date()
-  };
-  try {
-    await addDoc(collection(db, "canciones"), data);
-    document.getElementById('msg').innerText = "✅ Guardado: " + data.titulo;
-    document.querySelectorAll('input, textarea').forEach(e=>e.value='');
-  } catch(e){ document.getElementById('msg').innerText = "❌ Error: " + e.message; }
-}
+let archivos = [];
+window.ver = (c) => {
+  document.querySelectorAll('[id^="sec-"]').forEach(e=>e.classList.add('oculto'));
+  document.querySelectorAll('.tabs button').forEach(e=>e.classList.remove('active'));
+  document.getElementById('sec-'+c).classList.remove('oculto');
+  document.getElementById({cancion:'t1',masiva:'t2',palabra:'t3'}[c]).classList.add('active');
+};
+window.guardarCancion = async () => {
+  const data = { titulo: titulo.value, disco: disco.value, año: Number(anio.value), letra: letra.value, interpretacion: interpretacion.value, creado: new Date() };
+  await addDoc(collection(db,"canciones"), data);
+  msg.innerText = "✅ Guardado: "+data.titulo;
+};
+window.guardarPalabra = async () => {
+  const p = palabra.value.trim().toLowerCase();
+  await setDoc(doc(db,"palabras",p), { palabra: p, interpretacion: interp_palabra.value, creado: new Date() });
+  msg.innerText = "✅ Palabra guardada: "+p;
+  palabra.value=''; interp_palabra.value='';
+};
+document.getElementById('files').addEventListener('change', async (e)=>{
+  archivos = [];
+  for(let f of e.target.files){
+    let texto = await f.text();
+    let nombre = f.name.replace('.txt','');
+    let titulo=''; let disco='';
+    if(nombre.includes(' - ')){ [titulo,disco]=nombre.split(' - '); } else { titulo=nombre; }
+    archivos.push({titulo: titulo.trim(), disco: disco.trim(), letra: texto});
+  }
+  document.getElementById('preview').innerHTML = archivos.map(a=>`<div class="item"><b>${a.titulo}</b> ${a.disco? '• '+a.disco:''} - ${a.letra.length} caracteres</div>`).join('');
+});
+window.subirTodo = async () => {
+  if(!archivos.length) return alert('Elegí los archivos primero');
+  for(let a of archivos){ await addDoc(collection(db,"canciones"), {...a, interpretacion:"", creado: new Date()}); }
+  msg.innerText = "✅ Subidas "+archivos.length+" canciones. Ahora agregales tu interpretación cuando quieras.";
+};
 </script></body></html>
