@@ -36,7 +36,6 @@ function sonar(){
 window.activar = () => {
   const casa = document.getElementById('casa').value.trim();
   if(!casa){ alert('Escribí tu código de casa'); return; }
-  // Si ya estaba activado, cortamos el escuchador viejo para que no se duplique ni se trabe
   if(desuscribir) desuscribir();
   document.getElementById('lista').innerHTML = '';
   tiempoActivacion = Date.now();
@@ -46,23 +45,23 @@ window.activar = () => {
   desuscribir = onSnapshot(q, (snap)=>{
     snap.docChanges().forEach(ch=>{
       if(ch.type==='added'){
-        const d = ch.doc.data();
-        // Convertimos la fecha como venga, si no se puede usamos "ahora"
+        const d = ch.doc.data() || {};
         let fechaMs = Date.now();
-        try{ if(d.fecha && d.fecha.toDate) fechaMs = d.fecha.toDate().getTime(); else if(d.fecha) fechaMs = new Date(d.fecha).getTime(); }catch(e){}
-        // Si es un timbre viejo de antes de ACTIVAR, lo ignoramos
+        try{ if(d.fecha && d.fecha.toDate) fechaMs = d.fecha.toDate().getTime(); }catch(e){}
         if(fechaMs < tiempoActivacion - 2000) return;
-        // Si es nuevo: suena Y muestra SIEMPRE, no depende de otra cosa
-        sonar(); setTimeout(()=>sonar(), 600);
-        if(Notification.permission==='granted') new Notification('🔔 TIMBRE', {body: d.nombre || 'Alguien'});
+
+        // 1. PRIMERO EL CARTELITO, SIEMPRE, SIN NADA QUE LO PUEDA ROMPER
+        const nombreMostrar = (d.nombre && d.nombre.toString().trim()) ? d.nombre : 'Alguien sin nombre';
         const div = document.createElement('div');
-        div.className='item nuevo';
-        div.innerHTML=`<b>🔔 ${d.nombre || 'Alguien sin nombre'}</b><br><span style="color:#aaa;font-size:14px">${new Date(fechaMs).toLocaleString()}</span>`;
+        div.className = 'item nuevo';
+        div.textContent = '🔔 ' + nombreMostrar + ' - ' + new Date(fechaMs).toLocaleString();
         document.getElementById('lista').prepend(div);
+
+        // 2. DESPUES EL SONIDO
+        sonar(); setTimeout(()=>sonar(), 600);
       }
     });
   });
-  if(Notification.permission!=='granted') Notification.requestPermission();
 };
 
 const params = new URLSearchParams(window.location.search);
