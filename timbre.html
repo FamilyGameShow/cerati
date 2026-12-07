@@ -2,129 +2,75 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Timbre</title>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #111;
-    color: white;
-    min-height: 100dvh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-  .card {
-    width: 100%;
-    max-width: 380px;
-    text-align: center;
-    background: #1e1e1e;
-    padding: 32px 24px;
-    border-radius: 24px;
-  }
+  body { font-family: sans-serif; background: #111; color: white; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { width: 100%; max-width: 380px; text-align: center; background: #1e1e1e; padding: 32px 24px; border-radius: 24px; }
   .icon { font-size: 64px; margin-bottom: 12px; }
   h1 { font-size: 26px; margin-bottom: 6px; }
-  p { color: #aaa; font-size: 15px; margin-bottom: 22px; line-height: 1.4; }
-  input {
-    width: 100%;
-    padding: 16px;
-    border-radius: 14px;
-    border: 1px solid #333;
-    background: #2a2a2a;
-    color: white;
-    font-size: 17px;
-    margin-bottom: 14px;
-    outline: none;
-    text-align: center;
-  }
-  input:focus { border-color: #25D366; }
-  button {
-    width: 100%;
-    padding: 18px;
-    border: none;
-    border-radius: 16px;
-    background: #25D366;
-    color: #000;
-    font-size: 20px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-  button:active { transform: scale(0.98); }
-  button:disabled { opacity: 0.5; }
-  #estado { margin-top: 18px; font-size: 15px; min-height: 22px; color: #25D366; }
-  #linkVideo {
-    display: none;
-    margin-top: 16px;
-    background: #2a2a2a;
-    padding: 14px;
-    border-radius: 14px;
-    font-size: 14px;
-    line-height: 1.4;
-  }
+  p { color: #aaa; font-size: 15px; margin-bottom: 22px; }
+  input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 17px; margin-bottom: 14px; text-align: center; outline: none; }
+  button { width: 100%; padding: 18px; border: none; border-radius: 16px; background: #25D366; color: #000; font-size: 20px; font-weight: 800; cursor: pointer; }
+  #estado { margin-top: 18px; font-size: 14px; min-height: 22px; color: #ffcc00; word-break: break-all; }
+  #linkVideo { display: none; margin-top: 16px; background: #2a2a2a; padding: 14px; border-radius: 14px; font-size: 14px; }
   #linkVideo a { color: #25D366; word-break: break-all; font-weight: 700; }
 </style>
 </head>
 <body>
-
 <div class="card">
   <div class="icon">🔔</div>
   <h1>Timbre de Seba</h1>
-  <p>Escribí tu nombre y tocá el timbre.<br>Te van a atender por videollamada.</p>
-
-  <input id="nombre" type="text" placeholder="Tu nombre" autocomplete="name">
+  <p>Escribí tu nombre y tocá el timbre.</p>
+  <input id="nombre" type="text" placeholder="Tu nombre">
   <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
-
   <div id="estado"></div>
-
-  <div id="linkVideo">
-    Timbre enviado ✅<br>
-    Quedate acá, se va a abrir la videollamada...<br><br>
-    <a id="aVideo" href="#" target="_blank">Abrir videollamada</a>
-  </div>
+  <div id="linkVideo">Timbre enviado ✅<br><br><a id="aVideo" href="#" target="_blank">Abrir videollamada</a></div>
+  <div id="debug" style="margin-top:12px; font-size:11px; color:#888;"></div>
 </div>
-
 <script>
-  // Toma ?casa= de la URL, si no hay usa el tuyo
   const params = new URLSearchParams(window.location.search);
-  const casa = params.get('casa') || 'casa-seba-2688';
+  const casaRaw = params.get('casa') || 'casa-seba-2688';
+  const casa = casaRaw.trim().toLowerCase();
+  document.getElementById('debug').textContent = 'Tema que está usando: ' + casa;
 
-  function tocar() {
+  async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn');
     const estado = document.getElementById('estado');
-
-    // Sala de Jitsi aleatoria
     const sala = 'timbre-casa-seba-2688-' + Math.floor(100000 + Math.random() * 900000);
     const linkJitsi = 'https://meet.jit.si/' + sala;
 
+    // Validar nombre del tema
+    if (!/^[a-z0-9-_]+$/.test(casa)) {
+      estado.textContent = 'ERROR: El tema "' + casa + '" tiene caracteres no permitidos. Usá solo letras sin acento, números y guiones. Sin espacios, sin ñ, sin acentos.';
+      return;
+    }
+
     btn.disabled = true;
     btn.textContent = 'Enviando...';
-    estado.textContent = 'Mandando aviso...';
+    estado.textContent = 'Mandando aviso a ' + casa + '...';
 
-    fetch('https://ntfy.sh/' + casa, {
-      method: 'POST',
-      headers: { 'Title': '🔔 Timbre: ' + nombre + ' está en la puerta' },
-      body: 'Tocó ' + nombre + '. Entrá acá para verlo: ' + linkJitsi
-    })
-    .then(() => {
-      estado.textContent = '¡Listo! Ya le avisamos a Seba.';
+    try {
+      const res = await fetch('https://ntfy.sh/' + encodeURIComponent(casa), {
+        method: 'POST',
+        headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
+        body: 'Toco ' + nombre + '. Entra aca: ' + linkJitsi
+      });
+      if (!res.ok) throw new Error('ntfy respondió ' + res.status);
+      estado.textContent = '¡Listo! Ya le avisamos.';
       document.getElementById('linkVideo').style.display = 'block';
-      const a = document.getElementById('aVideo');
-      a.href = linkJitsi;
-      // Abre la videollamada automáticamente
+      document.getElementById('aVideo').href = linkJitsi;
       setTimeout(() => { window.open(linkJitsi, '_blank'); }, 800);
       btn.disabled = false;
       btn.textContent = '🔔 TOCAR DE NUEVO';
-    })
-    .catch(() => {
-      estado.textContent = 'No se pudo mandar. Probá de nuevo.';
+    } catch (e) {
+      estado.textContent = 'No se pudo mandar: ' + e.message + '. Fijate si el tema tiene ñ, acentos o espacios.';
       btn.disabled = false;
       btn.textContent = '🔔 TOCAR TIMBRE';
-    });
+    }
   }
 </script>
-
 </body>
 </html>
