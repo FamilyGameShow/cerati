@@ -7,17 +7,28 @@
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: sans-serif; background: #111; color: white; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-  .card { width: 100%; max-width: 380px; text-align: center; background: #1e1e1e; padding: 32px 24px; border-radius: 24px; }
+  .card { width: 100%; max-width: 420px; text-align: center; background: #1e1e1e; padding: 28px 22px; border-radius: 24px; }
   .icon { font-size: 64px; margin-bottom: 12px; }
-  h1 { font-size: 26px; margin-bottom: 6px; }
-  p { color: #aaa; font-size: 15px; margin-bottom: 22px; line-height: 1.4; }
+  h1 { font-size: 24px; margin-bottom: 6px; }
+  p { color: #aaa; font-size: 15px; margin-bottom: 20px; line-height: 1.4; }
   input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 17px; margin-bottom: 14px; text-align: center; outline: none; }
   button { width: 100%; padding: 18px; border: none; border-radius: 16px; background: #25D366; color: #000; font-size: 20px; font-weight: 800; cursor: pointer; }
-  #estado { margin-top: 18px; font-size: 15px; color: #25D366; }
+  #estado { margin-top: 16px; font-size: 15px; color: #25D366; }
+
+  /* MODO DUEÑO */
+  .dueno { width: 100%; max-width: 480px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .live { background: #ff0000; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
+  .video-box { width: 100%; height: 62vh; min-height: 320px; background: #000; border-radius: 16px; overflow: hidden; }
+  .video-box iframe { width: 100%; height: 100%; border: none; background: #000; }
+  .ayuda { margin-top: 12px; font-size: 13px; color: #888; }
+  .btn-sec { background: #333; color: white; margin-top: 12px; }
 </style>
 </head>
 <body>
-<div class="card">
+
+<!-- ============ VISTA 1: VISITANTE (TIMBRE) ============ -->
+<div class="card" id="vistaTimbre">
   <div class="icon">🔔</div>
   <h1>Timbre de Seba</h1>
   <p>Escribí tu nombre y tocá el timbre.<br>Se va a prender tu cámara.</p>
@@ -25,21 +36,45 @@
   <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
   <div id="estado"></div>
 </div>
+
+<!-- ============ VISTA 2: DUEÑO (VER EN VIVO) ============ -->
+<div class="card dueno" id="vistaDueno" style="display:none;">
+  <div class="top">
+    <b id="tituloDueno">🔔 Alguien en la puerta</b>
+    <span class="live">● EN VIVO</span>
+  </div>
+  <div class="video-box">
+    <iframe id="visor" allow="autoplay; camera; microphone" allowfullscreen></iframe>
+  </div>
+  <p class="ayuda" id="ayudaDueno">Si no se ve todavía, esperá 3 segundos. El visitante tiene que permitir la cámara.</p>
+  <button class="btn-sec" onclick="location.reload()">🔄 Recargar video</button>
+</div>
+
 <script>
   const params = new URLSearchParams(window.location.search);
   const casa = (params.get('casa') || 'casa-seba-2688').trim().toLowerCase();
+  const vivo = params.get('vivo');
+  const nombreDueno = params.get('nombre');
 
+  // Si la URL tiene ?vivo=... es el DUEÑO, mostramos video
+  if (vivo) {
+    document.getElementById('vistaTimbre').style.display = 'none';
+    document.getElementById('vistaDueno').style.display = 'block';
+    if (nombreDueno) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDueno) + ' en la puerta';
+    // Vista solo para ver, como Talento Fugaz
+    document.getElementById('visor').src = 'https://vdo.ninja/?view=' + vivo + '&cleanoutput&autoplay&cleanviewer&hidehome';
+  }
+
+  // Si NO tiene vivo, es el VISITANTE, mostramos timbre
   async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn');
     const estado = document.getElementById('estado');
     const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000);
 
-    // Link que le llega a VOS - abre dueno.html con el ID del vivo
-    // CAMBIA TU GITHUB ACA ABAJO si tu repo es otro
-    const linkDueno = 'https://familygameshow.github.io/cerati/dueno.html?vivo=' + vivoId + '&nombre=' + encodeURIComponent(nombre);
-
-    // Link que abre el VISITANTE - pantalla completa, no iframe
+    // IMPORTANTE: el link del dueño es el MISMO timbre.html, pero con ?vivo=
+    // Asi no hay 404, porque el archivo ya existe
+    const linkDueno = 'https://familygameshow.github.io/cerati/timbre.html?vivo=' + vivoId + '&nombre=' + encodeURIComponent(nombre);
     const linkEmitir = 'https://vdo.ninja/?push=' + vivoId + '&cleanoutput&webcam&autostart&audiobitrate=128';
 
     btn.disabled = true;
@@ -54,7 +89,6 @@
       });
       if (!res.ok) throw new Error('ntfy ' + res.status);
       estado.textContent = '¡Listo! Abriendo tu cámara...';
-      // Redirecciona al visitante a su cámara en pantalla completa
       setTimeout(() => { window.location.href = linkEmitir; }, 600);
     } catch(e) {
       estado.textContent = 'No se pudo mandar: ' + e.message;
