@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Timbre</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: sans-serif; background: #111; color: white; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -14,19 +15,16 @@
   input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 17px; margin-bottom: 12px; text-align: center; outline: none; }
   button { width: 100%; padding: 17px; border: none; border-radius: 16px; background: #25D366; color: #000; font-size: 19px; font-weight: 800; cursor: pointer; }
   #estado { margin-top: 14px; font-size: 14px; color: #25D366; min-height: 20px; }
-
-  /* Cuadradito de video */
-  .video-box { width: 100%; height: 340px; background: #000; border-radius: 16px; overflow: hidden; margin-top: 14px; display: none; position: relative; }
-  .video-box iframe { width: 100%; height: 100%; border: none; background: #000; }
-  .etiqueta { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
-  .etiqueta.live { background: #ff0000; }
+  .video-box { width: 100%; height: 360px; background: #000; border-radius: 16px; overflow: hidden; margin-top: 14px; display: none; position: relative; }
+  .video-box video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+  .etiqueta { position: absolute; top: 10px; left: 10px; background: #ff0000; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
   .btn-sec { background: #333; color: white; margin-top: 12px; font-size: 16px; padding: 14px; }
   .ayuda { margin-top: 10px; font-size: 12px; color: #888; line-height: 1.4; }
 </style>
 </head>
 <body>
 
-<!-- ============ VISITANTE ============ -->
+<!-- VISITANTE -->
 <div class="card" id="vistaTimbre">
   <div class="icon" id="iconoTimbre">🔔</div>
   <h1 id="tituloTimbre">Timbre de Seba</h1>
@@ -34,31 +32,25 @@
   <input id="nombre" type="text" placeholder="Tu nombre">
   <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
   <div id="estado"></div>
-
-  <!-- Cuadradito del VISITANTE - se queda en la web -->
   <div class="video-box" id="boxVisitante">
-    <iframe id="iframePush" allow="camera; microphone; autoplay; fullscreen" allowfullscreen></iframe>
-    <div class="etiqueta live">● VOS EN VIVO</div>
+    <video id="videoVisitante" autoplay muted playsinline></video>
+    <div class="etiqueta">● VOS EN VIVO</div>
   </div>
-  <p class="ayuda" id="ayudaVisitante" style="display:none;">Si el cuadradito está en negro, apretá Permitir cuando te pida la cámara. No salgas de esta página, quedate acá.</p>
+  <p class="ayuda" id="ayudaVisitante" style="display:none;">Si no te ves, apretá Permitir cuando te pida la cámara. No salgas de esta página.</p>
 </div>
 
-<!-- ============ DUEÑO ============ -->
+<!-- DUEÑO -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
     <b id="tituloDueno">🔔 Alguien en la puerta</b>
     <span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span>
   </div>
-
-  <!-- Cuadradito del DUEÑO - se queda en la web -->
-  <div class="video-box" id="boxDueno" style="display:block; height:360px;">
-    <iframe id="iframeView" allow="autoplay; camera; microphone; fullscreen" allowfullscreen></iframe>
-    <div class="etiqueta live">● EN VIVO</div>
+  <div class="video-box" id="boxDueno" style="display:block; height:380px;">
+    <video id="videoDueno" autoplay playsinline controls></video>
+    <div class="etiqueta">● EN VIVO</div>
   </div>
-
-  <p class="ayuda">Si está en negro, es porque el visitante todavía no permitió la cámara. Esta página intenta reconectar sola.</p>
-  <button class="btn-sec" onclick="recargarDueno()">🔄 Recargar video</button>
-  <div class="ayuda" id="debugDueno"></div>
+  <p class="ayuda" id="ayudaDueno">Esperando que el visitante prenda la cámara... Quedate en esta página, se conecta solo.</p>
+  <p class="ayuda" id="debugDueno"></p>
 </div>
 
 <script>
@@ -66,65 +58,86 @@
   const casa = (params.get('casa') || 'casa-seba-2688').trim().toLowerCase();
   const vivo = params.get('vivo');
   const nombreDueno = params.get('nombre');
-  let viewUrl = '';
+  let peer = null;
+  let streamLocal = null;
 
-  // --- SI ES DUEÑO ---
+  // ===== DUEÑO: espera la llamada =====
   if (vivo) {
     document.getElementById('vistaTimbre').style.display = 'none';
     document.getElementById('vistaDueno').style.display = 'block';
     if (nombreDueno) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDueno) + ' en la puerta';
-    viewUrl = 'https://vdo.ninja/?view=' + vivo + '&cleanoutput&autoplay&cleanviewer&hidehome';
-    document.getElementById('iframeView').src = viewUrl;
     document.getElementById('debugDueno').textContent = 'ID: ' + vivo;
-    // Reintenta solo cada 5 seg por si el visitante tardó
-    setInterval(() => {
-      document.getElementById('iframeView').src = viewUrl + '&t=' + Date.now();
-    }, 5000);
+
+    // El dueño se pone en escucha con este ID
+    peer = new Peer('dueno-' + vivo);
+    peer.on('open', (id) => { console.log('Dueño listo', id); });
+    peer.on('call', (call) => {
+      // Atiende sin mandar video, solo recibe
+      call.answer();
+      call.on('stream', (remoteStream) => {
+        const v = document.getElementById('videoDueno');
+        v.srcObject = remoteStream;
+        v.play();
+        document.getElementById('ayudaDueno').textContent = '¡Conectado! Ya lo estás viendo.';
+      });
+    });
+    peer.on('error', (e) => { console.log(e); });
   }
 
-  function recargarDueno() {
-    document.getElementById('iframeView').src = viewUrl + '&t=' + Date.now();
-  }
-
-  // --- SI ES VISITANTE ---
+  // ===== VISITANTE: prende cámara directo en la web =====
   async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn');
     const estado = document.getElementById('estado');
     const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000);
-
-    // Link del dueño = misma página pero con ?vivo=
     const linkDueno = 'https://familygameshow.github.io/cerati/timbre.html?vivo=' + vivoId + '&nombre=' + encodeURIComponent(nombre);
-    // Cuadradito del visitante = VDO en modo push, pero DENTRO de la web
-    const pushUrl = 'https://vdo.ninja/?push=' + vivoId + '&cleanoutput&webcam&autostart&audiobitrate=128&hidehome';
 
     btn.disabled = true;
-    btn.textContent = 'Enviando...';
-    estado.textContent = 'Mandando aviso...';
+    btn.textContent = 'Prendiendo cámara...';
+    estado.textContent = 'Pidiendo permiso de cámara...';
 
     try {
-      const res = await fetch('https://ntfy.sh/' + encodeURIComponent(casa), {
-        method: 'POST',
-        headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
-        body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno
-      });
-      if (!res.ok) throw new Error('ntfy ' + res.status);
+      // 1. Cámara DIRECTO en la página, no en iframe - esto sí anda en el celu
+      streamLocal = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+      const v = document.getElementById('videoVisitante');
+      v.srcObject = streamLocal;
+      await v.play();
 
-      // NO REDIRECCIONA. Se queda en la web y muestra el cuadradito
-      estado.textContent = '¡Listo! Ya le avisamos. Quedate acá.';
+      document.getElementById('boxVisitante').style.display = 'block';
+      document.getElementById('ayudaVisitante').style.display = 'block';
       document.getElementById('iconoTimbre').textContent = '📹';
       document.getElementById('tituloTimbre').textContent = 'Estás en vivo';
       document.getElementById('textoTimbre').textContent = 'Seba te está viendo en este cuadradito. No salgas de esta página.';
       document.getElementById('nombre').style.display = 'none';
       btn.textContent = '🔔 TOCAR DE NUEVO';
       btn.disabled = false;
+      estado.textContent = 'Cámara prendida. Mandando aviso...';
 
-      document.getElementById('boxVisitante').style.display = 'block';
-      document.getElementById('ayudaVisitante').style.display = 'block';
-      document.getElementById('iframePush').src = pushUrl;
+      // 2. Avisar por ntfy
+      await fetch('https://ntfy.sh/' + encodeURIComponent(casa), {
+        method: 'POST',
+        headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
+        body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno
+      });
+      estado.textContent = '¡Listo! Ya le avisamos. Quedate acá.';
+
+      // 3. Llamar al dueño y reintentar hasta que atienda
+      peer = new Peer('visitante-' + vivoId);
+      peer.on('open', () => {
+        const intentar = () => {
+          if (!peer.destroyed) {
+            const call = peer.call('dueno-' + vivoId, streamLocal);
+            call.on('error', () => setTimeout(intentar, 3000));
+          }
+        };
+        intentar();
+        // Reintenta cada 4 seg por si el dueño abrió tarde la notificación
+        setInterval(intentar, 4000);
+      });
 
     } catch(e) {
-      estado.textContent = 'No se pudo mandar: ' + e.message;
+      console.log(e);
+      estado.textContent = 'No se pudo prender la cámara: ' + e.message + '. Fijate que el navegador tenga permiso de cámara y que estés en https.';
       btn.disabled = false;
       btn.textContent = '🔔 TOCAR TIMBRE';
     }
