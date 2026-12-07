@@ -4,12 +4,10 @@
 <style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:24px;text-align:center}h1{font-size:32px}input{width:100%;padding:16px;font-size:18px;border-radius:14px;background:#1a1a1a;color:#fff;border:1px solid #333;box-sizing:border-box;margin:12px 0}button{width:100%;padding:22px;font-size:24px;font-weight:900;background:#facc15;border:0;border-radius:20px;cursor:pointer}#ok{display:none;background:#14532d;padding:16px;border-radius:14px;margin-top:16px;font-size:18px}</style>
 </head><body>
 <h1>🔔 TIMBRE</h1><p style="color:#aaa" id="subtitulo">Tocá para avisar que llegaste</p>
-
 <div id="sinCodigo" style="display:none">
   <p style="color:#ffb703">Escribí el código del timbre que está en la puerta</p>
   <input id="codigoManual" placeholder="Ej: casa-juan-4821">
 </div>
-
 <input id="nombre" placeholder="¿Quién sos? (opcional) Ej: Soy Juan">
 <button onclick="tocar()">🔔 TOCAR TIMBRE</button>
 <div id="ok">✅ ¡Ya avisamos! Ya te atienden...</div>
@@ -20,20 +18,26 @@ const firebaseConfig = { apiKey: "AIzaSyCrvk_JAqEEYFK1Ayy1xZyHq4b7ciuNF4w", auth
 const app = initializeApp(firebaseConfig); const db = getFirestore(app);
 const params = new URLSearchParams(location.search);
 let casa = params.get('casa') || '';
-
-// Si no viene con código en el link, mostramos el campo para escribirlo
 if(!casa){
   document.getElementById('sinCodigo').style.display = 'block';
   document.getElementById('subtitulo').innerText = 'Timbre Inteligente';
 }
-
 window.tocar = async () => {
-  // Si no había código en la URL, lo tomamos del campo que escribió
   if(!casa){
     casa = document.getElementById('codigoManual').value.trim();
     if(!casa){ alert('Escribí el código del timbre'); return; }
   }
-  await addDoc(collection(db,"timbres"), { casa, nombre: document.getElementById('nombre').value || 'Alguien sin nombre', fecha: new Date(), visto: false });
+  const nombre = document.getElementById('nombre').value.trim() || 'Alguien sin nombre';
+  // 1. Guardamos en Firebase como siempre (para el historial)
+  try{ await addDoc(collection(db,"timbres"), { casa, nombre, fecha: new Date(), visto: false }); }catch(e){}
+  // 2. Mandamos la notificación en SEGUNDO PLANO con ntfy - esto es lo que suena con el celu cerrado
+  try{
+    await fetch('https://ntfy.sh/' + casa, {
+      method: 'POST',
+      headers: { 'Title': '🔔 TIMBRE - Te tocan la puerta', 'Priority': 'urgent', 'Tags': 'bell,doorbell' },
+      body: 'Tocó: ' + nombre
+    });
+  }catch(e){}
   document.getElementById('ok').style.display='block';
 };
 </script></body></html>
