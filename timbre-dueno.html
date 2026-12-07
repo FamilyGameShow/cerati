@@ -32,7 +32,7 @@ window.activar = () => {
   const casa = document.getElementById('casa').value.trim() || 'casa-seba';
   document.getElementById('estado').innerText = '✅ Activado para: '+casa+' - Dejá esto abierto';
   sonar(); // prueba de sonido
-  const q = query(collection(db,"timbres"), where("casa","==",casa), orderBy("fecha","desc"));
+ const q = query(collection(db,"timbres"), where("casa","==",casa);
   onSnapshot(q, (snap)=>{
     snap.docChanges().forEach(ch=>{
       if(ch.type==='added'){
