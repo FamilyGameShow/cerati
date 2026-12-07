@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Timbre</title>
+<script src="https://meet.ffmuc.net/external_api.js"></script>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: sans-serif; background: #000; color: white; min-height: 100dvh; display: flex; align-items: center; justify-content: center; }
@@ -15,7 +16,6 @@
   button { width: 100%; padding: 17px; border: none; border-radius: 16px; background: #25D366; color: #000; font-size: 19px; font-weight: 800; cursor: pointer; }
   #estado { margin-top: 12px; font-size: 14px; color: #25D366; min-height: 20px; }
   .video-box { width: 100%; height: 72vh; min-height: 440px; background: #000; border-radius: 16px; overflow: hidden; margin-top: 14px; display: none; }
-  .video-box iframe { width: 100%; height: 100%; border: none; background: #000; }
   .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .live { background: #ff0000; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
   .ayuda { margin-top: 10px; font-size: 12px; color: #666; }
@@ -31,22 +31,18 @@
   <input id="nombre" type="text" placeholder="Tu nombre">
   <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
   <div id="estado"></div>
-  <div class="video-box" id="boxVisitante">
-    <iframe id="iframeVisitante" allow="camera; microphone; fullscreen; display-capture; autoplay" allowfullscreen></iframe>
-  </div>
+  <div class="video-box" id="boxVisitante"><div id="jitsiVisitante" style="width:100%; height:100%;"></div></div>
   <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. No salgas de esta página. Apretá Permitir si te pide la cámara.</p>
 </div>
 
-<!-- DUEÑO - SOLO VIDEO, COMO TALENTO FUGAZ -->
+<!-- DUEÑO -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div class="top">
     <b id="tituloDueno">🔔 Alguien en la puerta</b>
     <span class="live">● EN VIVO</span>
   </div>
-  <div class="video-box" id="boxDueno" style="display:block; height:78vh; margin-top:0;">
-    <iframe id="iframeDueno" allow="camera; microphone; fullscreen; display-capture; autoplay" allowfullscreen></iframe>
-  </div>
-  <p class="ayuda">Solo video. Sin anfitrión, sin sesión, sin lobby.</p>
+  <div class="video-box" id="boxDueno" style="display:block; height:78vh; margin-top:0;"><div id="jitsiDueno" style="width:100%; height:100%;"></div></div>
+  <p class="ayuda">Solo video. Sin anfitrión, sin sesión, sin crear sala antes.</p>
 </div>
 
 <script>
@@ -55,15 +51,43 @@
   const vivo = params.get('vivo');
   const nombreDueno = params.get('nombre');
 
-  // Whereby: sala = mismo ID para los dos, sin anfitrión
-  // ?embed = modo limpio adentro de la web
-  // ?audio=on&video=on = entra con cámara prendida
-  // ?displayName = nombre
-  // ?leftChat / chat off = sin chat
-  function wherebyUrl(sala, nombre) {
-    return 'https://whereby.com/embed/' + encodeURIComponent(sala) +
-      '?embed&audio=on&video=on&displayName=' + encodeURIComponent(nombre) +
-      '&chat=off&people=off&screenshare=off&recording=off&leaveButton=off&background=off';
+  function entrarJitsi(sala, contenedor, nombreMostrar, esDueno) {
+    return new JitsiMeetExternalAPI('meet.ffmuc.net', {
+      roomName: sala,
+      width: '100%',
+      height: '100%',
+      parentNode: document.querySelector('#' + contenedor),
+      userInfo: { displayName: nombreMostrar },
+      configOverwrite: {
+        prejoinPageEnabled: false, // entra directo, no pide nada
+        disableDeepLinking: true, // no te manda a bajar app
+        startWithAudioMuted: esDueno ? true : false,
+        startWithVideoMuted: false,
+        disableInviteFunctions: true,
+        enableWelcomePage: false,
+        filmstrip: { disabled: true },
+        hideConferenceSubject: true,
+        hideConferenceTimer: true,
+        disableChat: true,
+        disableReactions: true,
+        disablePolls: true,
+        disableWhiteboard: true,
+        disableRecording: true,
+        hideDisplayName: true,
+        disableSelfView: esDueno, // dueño solo ve al visitante
+        requireDisplayName: false,
+        enableLobby: false, // sin lobby, sin esperar que te acepten
+      },
+      interfaceConfigOverwrite: {
+        SHOW_JITSI_WATERMARK: false,
+        SHOW_WATERMARK_FOR_GUESTS: false,
+        SHOW_POWERED_BY: false,
+        MOBILE_APP_PROMO: false,
+        TOOLBAR_BUTTONS: [], // sin botones
+        TOOLBAR_ALWAYS_VISIBLE: false,
+        HIDE_INVITE_MORE_HEADER: true,
+      }
+    });
   }
 
   // DUEÑO
@@ -71,7 +95,7 @@
     document.getElementById('vistaTimbre').style.display = 'none';
     document.getElementById('vistaDueno').style.display = 'flex';
     if (nombreDueno) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDueno) + ' en la puerta';
-    document.getElementById('iframeDueno').src = wherebyUrl('timbre-' + vivo, 'Seba');
+    entrarJitsi('timbre-' + vivo, 'jitsiDueno', 'Seba', true);
   }
 
   // VISITANTE
@@ -91,7 +115,6 @@
         headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
         body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno
       });
-
       estado.textContent = '¡Listo! Estás en vivo.';
       document.getElementById('iconoTimbre').textContent = '📹';
       document.getElementById('tituloTimbre').textContent = 'Estás en vivo';
@@ -101,9 +124,7 @@
       document.getElementById('ayudaVisitante').style.display = 'block';
       btn.textContent = '🔔 TOCAR DE NUEVO';
       btn.disabled = false;
-
-      document.getElementById('iframeVisitante').src = wherebyUrl(vivoId, nombre);
-
+      entrarJitsi(vivoId, 'jitsiVisitante', nombre, false);
     } catch(e) {
       estado.textContent = 'No se pudo mandar: ' + e.message;
       btn.disabled = false;
