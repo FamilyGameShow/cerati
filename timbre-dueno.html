@@ -7,7 +7,6 @@
 <p>1. Poné el código de tu casa, 2. Apretá ACTIVAR, 3. Dejá esta página abierta o agregala a pantalla principal.</p>
 <input id="casa" value="" placeholder="Ej: casa-juan-4821" style="width:100%;padding:14px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;box-sizing:border-box">
 <button onclick="activar()" style="margin-top:10px">🔔 ACTIVAR TIMBRE</button>
-<button onclick="sonar()" style="margin-top:10px;background:#fff;color:#000">🔊 PROBAR SONIDO</button>
 <p id="estado" style="color:#888">Sin activar</p>
 <div id="lista"></div>
 <script type="module">
@@ -30,26 +29,24 @@ function sonar(){
     if(navigator.vibrate) navigator.vibrate([500,200,500,200,800]);
   }catch(e){}
 }
-window.sonar = sonar;
-let activado = false;
+let primeraCarga = true;
 window.activar = () => {
   const casa = document.getElementById('casa').value.trim();
   if(!casa){ alert('Escribí tu código de casa. Ej: casa-juan-4821'); return; }
-  if(activado) return;
-  activado = true;
   document.getElementById('estado').innerText = '✅ Activado para: '+casa+' - Dejá esto abierto';
-  sonar();
+  sonar(); // prueba de sonido como antes
   const q = query(collection(db,"timbres"), where("casa","==",casa));
   onSnapshot(q, (snap)=>{
+    // La primera vez que carga, ignora los viejos y no suena
+    if(primeraCarga){ primeraCarga = false; return; }
     snap.docChanges().forEach(ch=>{
       if(ch.type==='added'){
         const d = ch.doc.data();
-        if(Date.now() - d.fecha.toDate().getTime() < 15000){
-          sonar(); setTimeout(()=>sonar(), 600);
-          if(Notification.permission==='granted') new Notification('🔔 TIMBRE', {body: d.nombre});
-        }
+        sonar(); sonar();
+        if(Notification.permission==='granted') new Notification('🔔 TIMBRE', {body: d.nombre});
         const div = document.createElement('div');
-        div.className='item nuevo'; div.innerHTML=`<b>🔔 ${d.nombre}</b><br><span style="color:#aaa;font-size:14px">${d.fecha.toDate().toLocaleString()}</span>`;
+        div.className='item nuevo';
+        div.innerHTML=`<b>🔔 ${d.nombre}</b><br><span style="color:#aaa;font-size:14px">${new Date().toLocaleString()}</span>`;
         document.getElementById('lista').prepend(div);
       }
     });
