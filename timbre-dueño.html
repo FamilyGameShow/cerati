@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timbre Dueño</title>
+<style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:16px}button{width:100%;padding:16px;background:#facc15;border:0;border-radius:12px;font-weight:800;font-size:18px}.item{background:#161616;border:1px solid #333;padding:14px;border-radius:14px;margin-top:10px;font-size:18px}.item.nuevo{border-color:#facc15;background:#2a2200;animation:parpadeo 0.6s infinite alternate}@keyframes parpadeo{from{transform:scale(1)}to{transform:scale(1.02)}}</style>
+</head><body>
+<h2>🔔 Timbre Dueño</h2>
+<p>1. Poné el código de tu casa, 2. Apretá ACTIVAR, 3. Dejá esta página abierta o agregala a pantalla principal.</p>
+<input id="casa" value="casa-seba" style="width:100%;padding:14px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;box-sizing:border-box">
+<button onclick="activar()" style="margin-top:10px">🔔 ACTIVAR TIMBRE</button>
+<p id="estado" style="color:#888">Sin activar</p>
+<div id="lista"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = { apiKey: "AIzaSyCrvk_JAqEEYFK1Ayy1xZyHq4b7ciuNF4w", authDomain: "cerati-conferencias.firebaseapp.com", projectId: "cerati-conferencias", storageBucket: "cerati-conferencias.firebasestorage.app", messagingSenderId: "536788732245", appId: "1:536788732245:web:a25166185f61f4f904c7dc" };
+const app = initializeApp(firebaseConfig); const db = getFirestore(app);
+let audioCtx=null;
+function sonar(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    [523, 659, 784].forEach((f,i)=>{
+      let o=audioCtx.createOscillator(); let g=audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination); o.frequency.value=f; o.type='sine';
+      g.gain.setValueAtTime(0.6, audioCtx.currentTime + i*0.35);
+      g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i*0.35 + 0.7);
+      o.start(audioCtx.currentTime + i*0.35); o.stop(audioCtx.currentTime + i*0.35 + 0.7);
+    });
+    if(navigator.vibrate) navigator.vibrate([500,200,500,200,800]);
+  }catch(e){}
+}
+window.activar = () => {
+  const casa = document.getElementById('casa').value.trim() || 'casa-seba';
+  document.getElementById('estado').innerText = '✅ Activado para: '+casa+' - Dejá esto abierto';
+  sonar(); // prueba de sonido
+  const q = query(collection(db,"timbres"), where("casa","==",casa), orderBy("fecha","desc"));
+  onSnapshot(q, (snap)=>{
+    snap.docChanges().forEach(ch=>{
+      if(ch.type==='added'){
+        const d = ch.doc.data();
+        // no sonar por los viejos al entrar
+        if(Date.now() - d.fecha.toDate().getTime() < 15000){
+          sonar(); sonar();
+          if(Notification.permission==='granted') new Notification('🔔 TIMBRE', {body: d.nombre});
+        }
+        const div = document.createElement('div');
+        div.className='item nuevo'; div.innerHTML=`<b>🔔 ${d.nombre}</b><br><span style="color:#aaa;font-size:14px">${d.fecha.toDate().toLocaleString()}</span>`;
+        document.getElementById('lista').prepend(div);
+      }
+    });
+  });
+  if(Notification.permission!=='granted') Notification.requestPermission();
+};
+</script></body></html>

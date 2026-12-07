@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timbre - Casa Seba</title>
+<style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:24px;text-align:center}h1{font-size:32px}input{width:100%;padding:16px;font-size:18px;border-radius:14px;background:#1a1a1a;color:#fff;border:1px solid #333;box-sizing:border-box;margin:12px 0}button{width:100%;padding:22px;font-size:24px;font-weight:900;background:#facc15;border:0;border-radius:20px;cursor:pointer}#ok{display:none;background:#14532d;padding:16px;border-radius:14px;margin-top:16px;font-size:18px}</style>
+</head><body>
+<h1>🔔 TIMBRE</h1><p style="color:#aaa">Casa Seba - Berisso</p>
+<input id="nombre" placeholder="¿Quién sos? (opcional) Ej: Soy Juan">
+<button onclick="tocar()">🔔 TOCAR TIMBRE</button>
+<div id="ok">✅ ¡Ya avisamos! Ya te atienden...</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = { apiKey: "AIzaSyCrvk_JAqEEYFK1Ayy1xZyHq4b7ciuNF4w", authDomain: "cerati-conferencias.firebaseapp.com", projectId: "cerati-conferencias", storageBucket: "cerati-conferencias.firebasestorage.app", messagingSenderId: "536788732245", appId: "1:536788732245:web:a25166185f61f4f904c7dc" };
+const app = initializeApp(firebaseConfig); const db = getFirestore(app);
+const params = new URLSearchParams(location.search);
+const casa = params.get('casa') || 'casa-seba';
+window.tocar = async () => {
+  await addDoc(collection(db,"timbres"), { casa, nombre: document.getElementById('nombre').value || 'Alguien sin nombre', fecha: new Date(), visto: false });
+  document.getElementById('ok').style.display='block';
+};
+</script></body></html>
