@@ -13,43 +13,34 @@
   p { color: #aaa; font-size: 15px; margin-bottom: 22px; line-height: 1.4; }
   input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 17px; margin-bottom: 14px; text-align: center; outline: none; }
   button { width: 100%; padding: 18px; border: none; border-radius: 16px; background: #25D366; color: #000; font-size: 20px; font-weight: 800; cursor: pointer; }
-  #estado { margin-top: 18px; font-size: 15px; min-height: 22px; color: #25D366; }
-  #videoBox { display: none; margin-top: 16px; }
-  #videoBox iframe { width: 100%; height: 260px; border: none; border-radius: 14px; background: #000; }
-  .aviso { margin-top: 12px; font-size: 12px; color: #888; }
+  #estado { margin-top: 18px; font-size: 15px; color: #25D366; }
 </style>
 </head>
 <body>
 <div class="card">
   <div class="icon">🔔</div>
   <h1>Timbre de Seba</h1>
-  <p>Escribí tu nombre y tocá el timbre.<br>Se prende tu cámara y Seba te ve en vivo.</p>
+  <p>Escribí tu nombre y tocá el timbre.<br>Se va a prender tu cámara.</p>
   <input id="nombre" type="text" placeholder="Tu nombre">
   <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
   <div id="estado"></div>
-  <div id="videoBox">
-    <p style="margin-bottom:10px; color:#25D366;">Estás en vivo ✅<br>Quedate acá, Seba ya te está viendo.</p>
-    <iframe id="miVideo" allow="camera;microphone;autoplay"></iframe>
-  </div>
-  <div class="aviso" id="debug"></div>
 </div>
 <script>
   const params = new URLSearchParams(window.location.search);
   const casa = (params.get('casa') || 'casa-seba-2688').trim().toLowerCase();
-  document.getElementById('debug').textContent = 'Tema: ' + casa;
 
   async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn');
     const estado = document.getElementById('estado');
-
-    // ID del vivo, unico por cada timbrazo
     const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000);
 
-    // Visitante EMITE - se abre solo su camara, sin pedir nombre
-    const linkEmitir = 'https://vdo.ninja/?push=' + vivoId + '&cleanoutput&autostart&webcam&audiobitrate=128';
-    // Vos VES - solo abrir y ver, como Talento Fugaz
-    const linkVer = 'https://vdo.ninja/?view=' + vivoId + '&cleanoutput&autoplay&cleanviewer';
+    // Link que le llega a VOS - abre dueno.html con el ID del vivo
+    // CAMBIA TU GITHUB ACA ABAJO si tu repo es otro
+    const linkDueno = 'https://familygameshow.github.io/cerati/dueno.html?vivo=' + vivoId + '&nombre=' + encodeURIComponent(nombre);
+
+    // Link que abre el VISITANTE - pantalla completa, no iframe
+    const linkEmitir = 'https://vdo.ninja/?push=' + vivoId + '&cleanoutput&webcam&autostart&audiobitrate=128';
 
     btn.disabled = true;
     btn.textContent = 'Enviando...';
@@ -59,16 +50,12 @@
       const res = await fetch('https://ntfy.sh/' + encodeURIComponent(casa), {
         method: 'POST',
         headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
-        body: 'Toco ' + nombre + '. Apreta para verlo en vivo: ' + linkVer
+        body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno
       });
       if (!res.ok) throw new Error('ntfy ' + res.status);
-
-      estado.textContent = '¡Listo! Ya le avisamos a Seba.';
-      // Al visitante le mostramos su propia camara en la misma pagina, como un vivo
-      document.getElementById('videoBox').style.display = 'block';
-      document.getElementById('miVideo').src = linkEmitir;
-      btn.disabled = false;
-      btn.textContent = '🔔 TOCAR DE NUEVO';
+      estado.textContent = '¡Listo! Abriendo tu cámara...';
+      // Redirecciona al visitante a su cámara en pantalla completa
+      setTimeout(() => { window.location.href = linkEmitir; }, 600);
     } catch(e) {
       estado.textContent = 'No se pudo mandar: ' + e.message;
       btn.disabled = false;
