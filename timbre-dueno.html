@@ -15,6 +15,9 @@ import { getFirestore, collection, query, where, onSnapshot } from "https://www.
 const firebaseConfig = { apiKey: "AIzaSyCrvk_JAqEEYFK1Ayy1xZyHq4b7ciuNF4w", authDomain: "cerati-conferencias.firebaseapp.com", projectId: "cerati-conferencias", storageBucket: "cerati-conferencias.firebasestorage.app", messagingSenderId: "536788732245", appId: "1:536788732245:web:a25166185f61f4f904c7dc" };
 const app = initializeApp(firebaseConfig); const db = getFirestore(app);
 let audioCtx=null;
+let desuscribir = null;
+let tiempoActivacion = 0;
+
 function sonar(){
   try{
     if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
@@ -29,24 +32,32 @@ function sonar(){
     if(navigator.vibrate) navigator.vibrate([500,200,500,200,800]);
   }catch(e){}
 }
-let primeraCarga = true;
+
 window.activar = () => {
   const casa = document.getElementById('casa').value.trim();
-  if(!casa){ alert('Escribí tu código de casa. Ej: casa-juan-4821'); return; }
+  if(!casa){ alert('Escribí tu código de casa'); return; }
+  // Si ya estaba activado, cortamos el escuchador viejo para que no se duplique ni se trabe
+  if(desuscribir) desuscribir();
+  document.getElementById('lista').innerHTML = '';
+  tiempoActivacion = Date.now();
   document.getElementById('estado').innerText = '✅ Activado para: '+casa+' - Dejá esto abierto';
-  sonar(); // prueba de sonido como antes
+  sonar();
   const q = query(collection(db,"timbres"), where("casa","==",casa));
-  onSnapshot(q, (snap)=>{
-    // La primera vez que carga, ignora los viejos y no suena
-    if(primeraCarga){ primeraCarga = false; return; }
+  desuscribir = onSnapshot(q, (snap)=>{
     snap.docChanges().forEach(ch=>{
       if(ch.type==='added'){
         const d = ch.doc.data();
-        sonar(); sonar();
-        if(Notification.permission==='granted') new Notification('🔔 TIMBRE', {body: d.nombre});
+        // Convertimos la fecha como venga, si no se puede usamos "ahora"
+        let fechaMs = Date.now();
+        try{ if(d.fecha && d.fecha.toDate) fechaMs = d.fecha.toDate().getTime(); else if(d.fecha) fechaMs = new Date(d.fecha).getTime(); }catch(e){}
+        // Si es un timbre viejo de antes de ACTIVAR, lo ignoramos
+        if(fechaMs < tiempoActivacion - 2000) return;
+        // Si es nuevo: suena Y muestra SIEMPRE, no depende de otra cosa
+        sonar(); setTimeout(()=>sonar(), 600);
+        if(Notification.permission==='granted') new Notification('🔔 TIMBRE', {body: d.nombre || 'Alguien'});
         const div = document.createElement('div');
         div.className='item nuevo';
-        div.innerHTML=`<b>🔔 ${d.nombre}</b><br><span style="color:#aaa;font-size:14px">${new Date().toLocaleString()}</span>`;
+        div.innerHTML=`<b>🔔 ${d.nombre || 'Alguien sin nombre'}</b><br><span style="color:#aaa;font-size:14px">${new Date(fechaMs).toLocaleString()}</span>`;
         document.getElementById('lista').prepend(div);
       }
     });
@@ -54,7 +65,6 @@ window.activar = () => {
   if(Notification.permission!=='granted') Notification.requestPermission();
 };
 
-// AUTOMATICO: si viene con ?casa= en el link, lo completa y lo activa solo
 const params = new URLSearchParams(window.location.search);
 const casaURL = params.get('casa');
 if(casaURL){
