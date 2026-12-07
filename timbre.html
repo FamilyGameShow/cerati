@@ -10,43 +10,87 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui; background: #000; color: #fff; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 12px; }
   .card { width: 100%; max-width: 430px; text-align: center; background: #151515; padding: 20px; border-radius: 16px; border: 1px solid #222; }
-  h1 { font-size: 24px; margin-bottom: 6px; }
+  h1 { font-size: 24px; margin-bottom: 6px; } h2 { font-size: 20px; margin-bottom: 10px; }
   p { color: #aaa; font-size: 14px; margin-bottom: 12px; line-height: 1.4; }
   input { padding: 14px; border-radius: 10px; border: 1px solid #333; background: #111; color: #fff; width: 100%; margin: 6px 0; text-align: center; font-size: 16px; outline: none; }
-  button { background: #00f5d4; color: #000; border: 0; padding: 16px; border-radius: 30px; font-weight: 900; font-size: 18px; width: 100%; cursor: pointer; margin-top: 8px; }
+  button { background: #00f5d4; color: #000; border: 0; padding: 16px; border-radius: 30px; font-weight: 900; font-size: 16px; width: 100%; cursor: pointer; margin-top: 8px; }
+  button.sec { background: #222; color: #fff; border: 1px solid #444; }
+  button.msg { background: #fff; color: #000; padding: 12px; font-size: 15px; }
   #estado { margin-top: 12px; font-size: 14px; color: #00f5d4; min-height: 20px; }
   .video-box { width: 100%; height: 420px; background: #111; border-radius: 12px; overflow: hidden; margin-top: 14px; display: none; position: relative; }
   .video-box video { width: 100%; height: 100%; object-fit: cover; background: #111; }
   .live { position: absolute; top: 10px; left: 10px; background: #ff0000; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
   .ayuda { margin-top: 10px; font-size: 12px; color: #888; }
+  .linkbox { background: #111; border: 1px dashed #444; padding: 10px; border-radius: 10px; word-break: break-all; font-size: 12px; margin: 8px 0; text-align: left; }
+  .banner-msg { display: none; background: #00f5d4; color: #000; padding: 16px; border-radius: 12px; font-size: 20px; font-weight: 900; margin-top: 12px; }
+  .sonando { animation: parpadeo 1s infinite; }
+  @keyframes parpadeo { 50% { background: #ff0000; } }
 </style>
 </head>
 <body>
 
+<!-- 1. CREAR TIMBRE PARA VENDER -->
+<div class="card" id="vistaCrear" style="display:none;">
+  <div style="font-size:48px">🔔</div>
+  <h1>Crear Timbre para vender</h1>
+  <p>Poné los datos del cliente. Te genera su link único.</p>
+  <input id="crearDueno" placeholder="Nombre del dueño: Ej: Juan Pérez">
+  <input id="crearCasa" placeholder="Nombre de la casa: Ej: casa-juan-123">
+  <button onclick="crearTimbre()">GENERAR LINKS →</button>
+  <div id="crearResultado" style="display:none; text-align:left; margin-top:14px;">
+    <b>Link para el visitante (QR de la puerta):</b>
+    <div class="linkbox" id="linkVisitante"></div>
+    <div id="qrVisitante" style="text-align:center"></div>
+    <b>Link Panel del dueño (lo deja abierto):</b>
+    <div class="linkbox" id="linkPanel"></div>
+    <button class="sec" onclick="copiar('linkVisitante')">Copiar link visitante</button>
+    <button class="sec" onclick="copiar('linkPanel')">Copiar link panel</button>
+  </div>
+</div>
+
+<!-- 2. PANEL DUEÑO SIEMPRE ACTIVO - SIN INSTALAR NADA -->
+<div class="card" id="vistaPanel" style="display:none;">
+  <div style="font-size:48px">🏠</div>
+  <h1 id="tituloPanel">Panel de tu casa</h1>
+  <p id="textoPanel">Dejá esta pestaña abierta. Cuando toquen, suena acá solo. No cierres esta página.</p>
+  <button id="btnActivarPanel" onclick="activarPanel()">🔔 ACTIVAR MI TIMBRE - Dejar sonando</button>
+  <p id="estadoPanel" class="ayuda"></p>
+  <div class="video-box" id="boxPanel" style="display:none; height:420px;"><video id="videoPanel" autoplay playsinline muted></video><div class="live">● EN VIVO</div></div>
+  <p id="nombreVisitantePanel" style="font-size:18px; font-weight:800; margin-top:10px;"></p>
+  <div id="botonesMsgPanel" style="display:none;">
+    <button class="msg" onclick="mandarMsg('🏃 Ahí voy, esperame')">🏃 Ahí voy, esperame</button>
+    <button class="msg" onclick="mandarMsg('🏠 No estoy en casa')">🏠 No estoy en casa</button>
+    <button class="msg" onclick="mandarMsg('📦 Dejá el paquete al vecino')">📦 Dejá el paquete al vecino</button>
+  </div>
+  <p class="ayuda">Tip: En Chrome, menú → Agregar a pantalla principal. Queda como app, sin instalar nada raro.</p>
+</div>
+
+<!-- 3. VISITANTE -->
 <div class="card" id="vistaTimbre">
   <div style="font-size:56px">🔔</div>
-  <h1 id="tituloTimbre">Timbre de Seba</h1>
+  <h1 id="tituloTimbre">Timbre</h1>
   <p id="textoTimbre">Escribí tu nombre y tocá el timbre.</p>
   <input id="nombre" type="text" placeholder="Tu nombre">
   <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
   <div id="estado"></div>
-  <div class="video-box" id="boxVisitante">
-    <video id="videoVisitante" autoplay muted playsinline></video>
-    <div class="live">● VOS EN VIVO</div>
-  </div>
+  <div class="video-box" id="boxVisitante"><video id="videoVisitante" autoplay muted playsinline></video><div class="live">● VOS EN VIVO</div></div>
+  <div class="banner-msg" id="bannerMsgVisitante"></div>
   <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. No salgas de esta página.</p>
 </div>
 
+<!-- 4. DUEÑO VISTA ÚNICA - POR NOTIFICACIÓN -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center;">
     <b id="tituloDueno">🔔 Alguien en la puerta</b>
     <span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span>
   </div>
-  <div class="video-box" id="boxDueno" style="display:block; height:480px;">
-    <video id="videoDueno" autoplay playsinline muted></video>
-    <div class="live">● EN VIVO</div>
+  <div class="video-box" id="boxDueno" style="display:block; height:420px;"><video id="videoDueno" autoplay playsinline muted></video><div class="live">● EN VIVO</div></div>
+  <p id="ayudaDueno" class="ayuda">Conectando...</p>
+  <div style="margin-top:10px;">
+    <button class="msg" onclick="mandarMsg('🏃 Ahí voy, esperame')">🏃 Ahí voy</button>
+    <button class="msg" onclick="mandarMsg('🏠 No estoy en casa')">🏠 No estoy</button>
+    <button class="msg" onclick="mandarMsg('📦 Dejá el paquete al vecino')">📦 Al vecino</button>
   </div>
-  <p class="ayuda" id="ayudaDueno">Conectando... Quedate en esta página.</p>
 </div>
 
 <script>
@@ -55,116 +99,158 @@
   const db = firebase.firestore();
   const ice = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
   const params = new URLSearchParams(location.search);
-  const casa = (params.get('casa') || 'casa-seba-2688').trim().toLowerCase();
+  const crear = params.get('crear');
+  const panelCasa = params.get('panel');
+  const casaParam = params.get('casa');
+  const duenoParam = params.get('dueno');
   const vivo = params.get('vivo');
-  const nombreDueno = params.get('nombre');
-  let pc = null;
-  let localStream = null;
+  const nombreDuenoParam = params.get('nombre');
 
-  // ===== DUEÑO - ARREGLO VIDEO NEGRO =====
+  // Nombre dinámico - punto 1
+  const nombreCasa = duenoParam ? decodeURIComponent(duenoParam) : 'Seba';
+  const casaId = (casaParam || panelCasa || 'casa-seba-2688').trim().toLowerCase();
+  document.getElementById('tituloTimbre').textContent = 'Timbre de ' + nombreCasa;
+
+  let pc = null, localStream = null, vivoActual = null, unsubMsg = null, audioCtx = null;
+
+  // ===== CREAR =====
+  if (crear) {
+    document.getElementById('vistaTimbre').style.display = 'none';
+    document.getElementById('vistaCrear').style.display = 'block';
+  }
+  function crearTimbre() {
+    const dueno = document.getElementById('crearDueno').value.trim() || 'Cliente';
+    const casa = document.getElementById('crearCasa').value.trim().toLowerCase().replace(/\s+/g, '-') || 'casa-' + Math.floor(Math.random()*9000);
+    const base = location.origin + location.pathname;
+    const linkV = base + '?casa=' + encodeURIComponent(casa) + '&dueno=' + encodeURIComponent(dueno);
+    const linkP = base + '?panel=' + encodeURIComponent(casa) + '&dueno=' + encodeURIComponent(dueno);
+    document.getElementById('linkVisitante').textContent = linkV;
+    document.getElementById('linkPanel').textContent = linkP;
+    document.getElementById('qrVisitante').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(linkV) + '">';
+    document.getElementById('crearResultado').style.display = 'block';
+  }
+  function copiar(id) { navigator.clipboard.writeText(document.getElementById(id).textContent); alert('Copiado'); }
+
+  // ===== PANEL DUEÑO - PUNTO 2 =====
+  if (panelCasa) {
+    document.getElementById('vistaTimbre').style.display = 'none';
+    document.getElementById('vistaPanel').style.display = 'block';
+    document.getElementById('tituloPanel').textContent = 'Panel de ' + nombreCasa;
+  }
+  async function activarPanel() {
+    document.getElementById('btnActivarPanel').textContent = '✅ ACTIVADO - Quedate acá, suena solo';
+    document.getElementById('estadoPanel').textContent = 'Escuchando timbres de ' + casaId + '...';
+    // Mantener pantalla prendida si se puede
+    try { await navigator.wakeLock.request('screen'); } catch(e) {}
+    // Sonido de prueba
+    sonarTimbre();
+    // Escuchar timbres nuevos de ESTA casa
+    db.collection('timbre_vivo').where('casa', '==', casaId).orderBy('creado', 'desc').limit(1).onSnapshot(snap => {
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (Date.now() - d.creado < 60000) { // solo si es de recién
+          vivoActual = doc.id;
+          document.getElementById('nombreVisitantePanel').textContent = '🔔 ' + (d.nombre || 'Visitante') + ' está en la puerta';
+          document.getElementById('boxPanel').style.display = 'block';
+          document.getElementById('botonesMsgPanel').style.display = 'block';
+          sonarTimbre();
+          if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
+          conectarDueno(vivoActual, 'videoPanel', 'ayudaDuenoPanel');
+          escucharMensajes(vivoActual, null);
+        }
+      });
+    });
+  }
+  function sonarTimbre() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.6, 1.2].forEach((t, i) => {
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.frequency.value = 880; o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.5);
+      });
+    } catch(e) {}
+  }
+
+  // ===== DUEÑO ÚNICO =====
   if (vivo) {
     document.getElementById('vistaTimbre').style.display = 'none';
     document.getElementById('vistaDueno').style.display = 'block';
-    if (nombreDueno) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDueno) + ' en la puerta';
-    conectarDueno(vivo);
+    vivoActual = vivo;
+    if (nombreDuenoParam) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDuenoParam) + ' en la puerta';
+    conectarDueno(vivo, 'videoDueno', 'ayudaDueno');
+    escucharMensajes(vivo, null);
   }
 
-  async function conectarDueno(vivoId) {
+  async function conectarDueno(vivoId, videoId, ayudaId) {
     const docRef = db.collection('timbre_vivo').doc(vivoId);
     pc = new RTCPeerConnection(ice);
     pc.addTransceiver('video', { direction: 'recvonly' });
     pc.addTransceiver('audio', { direction: 'recvonly' });
-
-    const videoEl = document.getElementById('videoDueno');
-    const rs = new MediaStream();
-    videoEl.srcObject = rs;
-
-    // ARREGLO: cuando llega el track de video, forzamos play y aseguramos que no esté muteado
+    const videoEl = document.getElementById(videoId);
+    const rs = new MediaStream(); videoEl.srcObject = rs;
     pc.ontrack = e => {
-      const track = e.track;
-      track.enabled = true;
-      rs.addTrack(track);
-      if (track.kind === 'video') {
-        // Forzar que el video se muestre
-        videoEl.muted = true; // muteado para que el navegador deje hacer autoplay del video
-        videoEl.play().catch(()=>{});
-        document.getElementById('ayudaDueno').textContent = 'Video recibido, mostrando...';
-        // Segundo intento a los 500ms por si el primer play falló
-        setTimeout(() => { videoEl.play().catch(()=>{}); }, 500);
-      }
-      if (track.kind === 'audio') {
-        document.getElementById('ayudaDueno').textContent = 'Audio y video conectados.';
-      }
+      e.track.enabled = true; rs.addTrack(e.track);
+      if (e.track.kind === 'video') { videoEl.muted = true; videoEl.play().catch(()=>{}); setTimeout(()=>videoEl.play().catch(()=>{}), 500); }
     };
-
     docRef.onSnapshot(async snap => {
-      const d = snap.data();
-      if (!d) return;
+      const d = snap.data(); if (!d) return;
       if (d.offer && !pc.currentRemoteDescription) {
         await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
+        const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
         await docRef.update({ answer: { type: answer.type, sdp: answer.sdp } });
       }
     });
     pc.onicecandidate = e => { if (e.candidate) docRef.collection('calleeCandidates').add(e.candidate.toJSON()); };
-    docRef.collection('callerCandidates').onSnapshot(snap => {
-      snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); });
+    docRef.collection('callerCandidates').onSnapshot(snap => { snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }); });
+  }
+
+  // ===== MENSAJES - PUNTO 3 =====
+  function mandarMsg(texto) {
+    if (!vivoActual) return;
+    db.collection('timbre_vivo').doc(vivoActual).collection('mensajes').add({ texto: texto, ts: Date.now(), de: 'dueno' });
+  }
+  function escucharMensajes(vivoId, _x) {
+    // El visitante escucha, el dueño no necesita, pero lo dejamos por si el visitante responde después
+    db.collection('timbre_vivo').doc(vivoId).collection('mensajes').orderBy('ts', 'desc').limit(1).onSnapshot(snap => {
+      snap.forEach(doc => {
+        const banner = document.getElementById('bannerMsgVisitante');
+        if (banner) { banner.style.display = 'block'; banner.textContent = doc.data().texto; sonarTimbre(); }
+      });
     });
   }
 
   // ===== VISITANTE =====
   async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
-    const btn = document.getElementById('btn');
-    const estado = document.getElementById('estado');
+    const btn = document.getElementById('btn'); const estado = document.getElementById('estado');
     const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000);
-    const linkDueno = 'https://familygameshow.github.io/cerati/timbre.html?vivo=' + vivoId + '&nombre=' + encodeURIComponent(nombre);
-    btn.disabled = true;
-    btn.textContent = 'Prendiendo cámara...';
-    estado.textContent = 'Pidiendo cámara...';
+    vivoActual = vivoId;
+    const linkDueno = location.origin + location.pathname + '?vivo=' + vivoId + '&nombre=' + encodeURIComponent(nombre);
+    btn.disabled = true; btn.textContent = 'Prendiendo cámara...'; estado.textContent = 'Pidiendo cámara...';
     try {
       localStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: true });
-      // Asegurar que el track de video esté prendido
-      localStream.getVideoTracks().forEach(t => { t.enabled = true; });
+      localStream.getVideoTracks().forEach(t => t.enabled = true);
       document.getElementById('videoVisitante').srcObject = localStream;
       document.getElementById('boxVisitante').style.display = 'block';
       document.getElementById('ayudaVisitante').style.display = 'block';
       document.getElementById('tituloTimbre').textContent = 'Estás en vivo';
-      document.getElementById('textoTimbre').textContent = 'Seba te está viendo. No salgas de acá.';
+      document.getElementById('textoTimbre').textContent = 'Te están viendo. No salgas de acá.';
       document.getElementById('nombre').style.display = 'none';
-      btn.textContent = '🔔 TOCAR DE NUEVO';
-      btn.disabled = false;
-      estado.textContent = 'Cámara prendida. Mandando aviso...';
-
+      btn.textContent = '🔔 TOCAR DE NUEVO'; btn.disabled = false; estado.textContent = 'Cámara prendida. Mandando aviso...';
       const docRef = db.collection('timbre_vivo').doc(vivoId);
       pc = new RTCPeerConnection(ice);
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
       pc.onicecandidate = e => { if (e.candidate) docRef.collection('callerCandidates').add(e.candidate.toJSON()); };
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await docRef.set({ offer: { type: offer.type, sdp: offer.sdp }, nombre: nombre, creado: Date.now() });
-      docRef.onSnapshot(async snap => {
-        const d = snap.data();
-        if (d && d.answer && !pc.currentRemoteDescription) {
-          await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
-          estado.textContent = '¡Listo! Seba ya te está viendo.';
-        }
-      });
-      docRef.collection('calleeCandidates').onSnapshot(snap => {
-        snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); });
-      });
-      await fetch('https://ntfy.sh/' + encodeURIComponent(casa), {
-        method: 'POST',
-        headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
-        body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno
-      });
+      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+      await docRef.set({ offer: { type: offer.type, sdp: offer.sdp }, nombre: nombre, creado: Date.now(), casa: casaId });
+      docRef.onSnapshot(async snap => { const d = snap.data(); if (d && d.answer && !pc.currentRemoteDescription) { await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); estado.textContent = '¡Listo! Ya te están viendo.'; } });
+      docRef.collection('calleeCandidates').onSnapshot(snap => { snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }); });
+      escucharMensajes(vivoId);
+      // Aviso por ntfy también, por si no tiene el panel abierto
+      await fetch('https://ntfy.sh/' + encodeURIComponent(casaId), { method: 'POST', headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' }, body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno });
       estado.textContent = '¡Listo! Ya le avisamos. Quedate acá.';
-    } catch(e) {
-      estado.textContent = 'No se pudo: ' + e.message;
-      btn.disabled = false;
-      btn.textContent = '🔔 TOCAR TIMBRE';
-    }
+    } catch(e) { estado.textContent = 'No se pudo: ' + e.message; btn.disabled = false; btn.textContent = '🔔 TOCAR TIMBRE'; }
   }
 </script>
 </body>
