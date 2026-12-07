@@ -10,63 +10,67 @@
   .card { width: 100%; max-width: 380px; text-align: center; background: #1e1e1e; padding: 32px 24px; border-radius: 24px; }
   .icon { font-size: 64px; margin-bottom: 12px; }
   h1 { font-size: 26px; margin-bottom: 6px; }
-  p { color: #aaa; font-size: 15px; margin-bottom: 22px; }
+  p { color: #aaa; font-size: 15px; margin-bottom: 22px; line-height: 1.4; }
   input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 17px; margin-bottom: 14px; text-align: center; outline: none; }
   button { width: 100%; padding: 18px; border: none; border-radius: 16px; background: #25D366; color: #000; font-size: 20px; font-weight: 800; cursor: pointer; }
-  #estado { margin-top: 18px; font-size: 14px; min-height: 22px; color: #ffcc00; word-break: break-all; }
-  #linkVideo { display: none; margin-top: 16px; background: #2a2a2a; padding: 14px; border-radius: 14px; font-size: 14px; }
-  #linkVideo a { color: #25D366; word-break: break-all; font-weight: 700; }
+  #estado { margin-top: 18px; font-size: 15px; min-height: 22px; color: #25D366; }
+  #videoBox { display: none; margin-top: 16px; }
+  #videoBox iframe { width: 100%; height: 260px; border: none; border-radius: 14px; background: #000; }
+  .aviso { margin-top: 12px; font-size: 12px; color: #888; }
 </style>
 </head>
 <body>
 <div class="card">
   <div class="icon">🔔</div>
   <h1>Timbre de Seba</h1>
-  <p>Escribí tu nombre y tocá el timbre.</p>
+  <p>Escribí tu nombre y tocá el timbre.<br>Se prende tu cámara y Seba te ve en vivo.</p>
   <input id="nombre" type="text" placeholder="Tu nombre">
   <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
   <div id="estado"></div>
-  <div id="linkVideo">Timbre enviado ✅<br><br><a id="aVideo" href="#" target="_blank">Abrir videollamada</a></div>
-  <div id="debug" style="margin-top:12px; font-size:11px; color:#888;"></div>
+  <div id="videoBox">
+    <p style="margin-bottom:10px; color:#25D366;">Estás en vivo ✅<br>Quedate acá, Seba ya te está viendo.</p>
+    <iframe id="miVideo" allow="camera;microphone;autoplay"></iframe>
+  </div>
+  <div class="aviso" id="debug"></div>
 </div>
 <script>
   const params = new URLSearchParams(window.location.search);
-  const casaRaw = params.get('casa') || 'casa-seba-2688';
-  const casa = casaRaw.trim().toLowerCase();
-  document.getElementById('debug').textContent = 'Tema que está usando: ' + casa;
+  const casa = (params.get('casa') || 'casa-seba-2688').trim().toLowerCase();
+  document.getElementById('debug').textContent = 'Tema: ' + casa;
 
   async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn');
     const estado = document.getElementById('estado');
-    const sala = 'timbre-casa-seba-2688-' + Math.floor(100000 + Math.random() * 900000);
-    const linkJitsi = 'https://meet.jit.si/' + sala;
 
-    // Validar nombre del tema
-    if (!/^[a-z0-9-_]+$/.test(casa)) {
-      estado.textContent = 'ERROR: El tema "' + casa + '" tiene caracteres no permitidos. Usá solo letras sin acento, números y guiones. Sin espacios, sin ñ, sin acentos.';
-      return;
-    }
+    // ID del vivo, unico por cada timbrazo
+    const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000);
+
+    // Visitante EMITE - se abre solo su camara, sin pedir nombre
+    const linkEmitir = 'https://vdo.ninja/?push=' + vivoId + '&cleanoutput&autostart&webcam&audiobitrate=128';
+    // Vos VES - solo abrir y ver, como Talento Fugaz
+    const linkVer = 'https://vdo.ninja/?view=' + vivoId + '&cleanoutput&autoplay&cleanviewer';
 
     btn.disabled = true;
     btn.textContent = 'Enviando...';
-    estado.textContent = 'Mandando aviso a ' + casa + '...';
+    estado.textContent = 'Mandando aviso...';
 
     try {
       const res = await fetch('https://ntfy.sh/' + encodeURIComponent(casa), {
         method: 'POST',
         headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
-        body: 'Toco ' + nombre + '. Entra aca: ' + linkJitsi
+        body: 'Toco ' + nombre + '. Apreta para verlo en vivo: ' + linkVer
       });
-      if (!res.ok) throw new Error('ntfy respondió ' + res.status);
-      estado.textContent = '¡Listo! Ya le avisamos.';
-      document.getElementById('linkVideo').style.display = 'block';
-      document.getElementById('aVideo').href = linkJitsi;
-      setTimeout(() => { window.open(linkJitsi, '_blank'); }, 800);
+      if (!res.ok) throw new Error('ntfy ' + res.status);
+
+      estado.textContent = '¡Listo! Ya le avisamos a Seba.';
+      // Al visitante le mostramos su propia camara en la misma pagina, como un vivo
+      document.getElementById('videoBox').style.display = 'block';
+      document.getElementById('miVideo').src = linkEmitir;
       btn.disabled = false;
       btn.textContent = '🔔 TOCAR DE NUEVO';
-    } catch (e) {
-      estado.textContent = 'No se pudo mandar: ' + e.message + '. Fijate si el tema tiene ñ, acentos o espacios.';
+    } catch(e) {
+      estado.textContent = 'No se pudo mandar: ' + e.message;
       btn.disabled = false;
       btn.textContent = '🔔 TOCAR TIMBRE';
     }
