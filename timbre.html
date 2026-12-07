@@ -23,7 +23,6 @@
 </head>
 <body>
 
-<!-- VISITANTE -->
 <div class="card" id="vistaTimbre">
   <div style="font-size:56px">🔔</div>
   <h1 id="tituloTimbre">Timbre de Seba</h1>
@@ -38,26 +37,23 @@
   <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. No salgas de esta página.</p>
 </div>
 
-<!-- DUEÑO - IGUAL QUE TALENTO FUGAZ, SOLO VIDEO -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center;">
     <b id="tituloDueno">🔔 Alguien en la puerta</b>
     <span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span>
   </div>
   <div class="video-box" id="boxDueno" style="display:block; height:480px;">
-    <video id="videoDueno" autoplay playsinline></video>
+    <video id="videoDueno" autoplay playsinline muted></video>
     <div class="live">● EN VIVO</div>
   </div>
-  <p class="ayuda" id="ayudaDueno">Conectando... Quedate en esta página, se conecta solo.</p>
+  <p class="ayuda" id="ayudaDueno">Conectando... Quedate en esta página.</p>
 </div>
 
 <script>
-  // MISMO FIREBASE QUE TALENTO FUGAZ
   const firebaseConfig = { apiKey: "AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4", authDomain: "family-game-show.firebaseapp.com", projectId: "family-game-show", storageBucket: "family-game-show.appspot.com", messagingSenderId: "1093862512261", appId: "1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3" };
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore();
   const ice = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
-
   const params = new URLSearchParams(location.search);
   const casa = (params.get('casa') || 'casa-seba-2688').trim().toLowerCase();
   const vivo = params.get('vivo');
@@ -65,7 +61,7 @@
   let pc = null;
   let localStream = null;
 
-  // ===== DUEÑO = ES EL VIEWER DE TALENTO FUGAZ, PERO COMPLETO =====
+  // ===== DUEÑO - ARREGLO VIDEO NEGRO =====
   if (vivo) {
     document.getElementById('vistaTimbre').style.display = 'none';
     document.getElementById('vistaDueno').style.display = 'block';
@@ -78,11 +74,29 @@
     pc = new RTCPeerConnection(ice);
     pc.addTransceiver('video', { direction: 'recvonly' });
     pc.addTransceiver('audio', { direction: 'recvonly' });
-    const rs = new MediaStream();
-    document.getElementById('videoDueno').srcObject = rs;
-    pc.ontrack = e => { e.streams[0].getTracks().forEach(t => rs.addTrack(t)); };
 
-    // Cuando el visitante deja su oferta, el dueño responde
+    const videoEl = document.getElementById('videoDueno');
+    const rs = new MediaStream();
+    videoEl.srcObject = rs;
+
+    // ARREGLO: cuando llega el track de video, forzamos play y aseguramos que no esté muteado
+    pc.ontrack = e => {
+      const track = e.track;
+      track.enabled = true;
+      rs.addTrack(track);
+      if (track.kind === 'video') {
+        // Forzar que el video se muestre
+        videoEl.muted = true; // muteado para que el navegador deje hacer autoplay del video
+        videoEl.play().catch(()=>{});
+        document.getElementById('ayudaDueno').textContent = 'Video recibido, mostrando...';
+        // Segundo intento a los 500ms por si el primer play falló
+        setTimeout(() => { videoEl.play().catch(()=>{}); }, 500);
+      }
+      if (track.kind === 'audio') {
+        document.getElementById('ayudaDueno').textContent = 'Audio y video conectados.';
+      }
+    };
+
     docRef.onSnapshot(async snap => {
       const d = snap.data();
       if (!d) return;
@@ -91,35 +105,28 @@
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         await docRef.update({ answer: { type: answer.type, sdp: answer.sdp } });
-        document.getElementById('ayudaDueno').textContent = 'Conectado, recibiendo video...';
       }
     });
-
-    // ICE del dueño -> al visitante
     pc.onicecandidate = e => { if (e.candidate) docRef.collection('calleeCandidates').add(e.candidate.toJSON()); };
-    // ICE del visitante -> al dueño
     docRef.collection('callerCandidates').onSnapshot(snap => {
-      snap.docChanges().forEach(ch => {
-        if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));
-      });
+      snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); });
     });
   }
 
-  // ===== VISITANTE = ES EL ARTISTA DE TALENTO FUGAZ =====
+  // ===== VISITANTE =====
   async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn');
     const estado = document.getElementById('estado');
     const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000);
     const linkDueno = 'https://familygameshow.github.io/cerati/timbre.html?vivo=' + vivoId + '&nombre=' + encodeURIComponent(nombre);
-
     btn.disabled = true;
     btn.textContent = 'Prendiendo cámara...';
     estado.textContent = 'Pidiendo cámara...';
-
     try {
-      // 1. Cámara directo, como en Talento Fugaz - prenderVivo()
-      localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      localStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: true });
+      // Asegurar que el track de video esté prendido
+      localStream.getVideoTracks().forEach(t => { t.enabled = true; });
       document.getElementById('videoVisitante').srcObject = localStream;
       document.getElementById('boxVisitante').style.display = 'block';
       document.getElementById('ayudaVisitante').style.display = 'block';
@@ -130,17 +137,13 @@
       btn.disabled = false;
       estado.textContent = 'Cámara prendida. Mandando aviso...';
 
-      // 2. Crear la señal en Firebase, igual que Talento Fugaz
       const docRef = db.collection('timbre_vivo').doc(vivoId);
       pc = new RTCPeerConnection(ice);
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
       pc.onicecandidate = e => { if (e.candidate) docRef.collection('callerCandidates').add(e.candidate.toJSON()); };
-
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       await docRef.set({ offer: { type: offer.type, sdp: offer.sdp }, nombre: nombre, creado: Date.now() });
-
-      // 3. Esperar respuesta del dueño
       docRef.onSnapshot(async snap => {
         const d = snap.data();
         if (d && d.answer && !pc.currentRemoteDescription) {
@@ -149,19 +152,14 @@
         }
       });
       docRef.collection('calleeCandidates').onSnapshot(snap => {
-        snap.docChanges().forEach(ch => {
-          if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));
-        });
+        snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); });
       });
-
-      // 4. Avisar por ntfy
       await fetch('https://ntfy.sh/' + encodeURIComponent(casa), {
         method: 'POST',
         headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
         body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno
       });
       estado.textContent = '¡Listo! Ya le avisamos. Quedate acá.';
-
     } catch(e) {
       estado.textContent = 'No se pudo: ' + e.message;
       btn.disabled = false;
