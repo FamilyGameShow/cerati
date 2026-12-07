@@ -7,18 +7,21 @@
 <script src="https://meet.jit.si/external_api.js"></script>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: sans-serif; background: #111; color: white; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .card { width: 100%; max-width: 430px; text-align: center; background: #1e1e1e; padding: 24px 20px; border-radius: 24px; }
+  body { font-family: sans-serif; background: #000; color: white; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .card { width: 100%; max-width: 430px; text-align: center; background: #111; padding: 20px; border-radius: 0; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
   .icon { font-size: 56px; margin-bottom: 8px; }
   h1 { font-size: 24px; margin-bottom: 6px; }
   p { color: #aaa; font-size: 14px; margin-bottom: 12px; line-height: 1.4; }
-  input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 17px; margin-bottom: 12px; text-align: center; outline: none; }
+  input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid #333; background: #222; color: white; font-size: 17px; margin-bottom: 12px; text-align: center; outline: none; }
   button { width: 100%; padding: 17px; border: none; border-radius: 16px; background: #25D366; color: #000; font-size: 19px; font-weight: 800; cursor: pointer; }
   #estado { margin-top: 12px; font-size: 14px; color: #25D366; min-height: 20px; }
-  .video-box { width: 100%; height: 380px; background: #000; border-radius: 16px; overflow: hidden; margin-top: 14px; display: none; }
-  .video-box iframe { width: 100%; height: 100%; border: none; }
-  .btn-sec { background: #333; color: white; margin-top: 12px; font-size: 16px; padding: 14px; }
-  .ayuda { margin-top: 10px; font-size: 12px; color: #888; line-height: 1.4; }
+
+  /* Video limpio, sin bordes, como Talento Fugaz */
+  .video-box { width: 100%; height: 70vh; min-height: 420px; background: #000; border-radius: 16px; overflow: hidden; margin-top: 14px; display: none; position: relative; }
+  .video-box > div { width: 100%; height: 100%; }
+  .top-limpio { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .live { background: #ff0000; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
+  .ayuda { margin-top: 10px; font-size: 12px; color: #666; }
 </style>
 </head>
 <body>
@@ -27,23 +30,22 @@
 <div class="card" id="vistaTimbre">
   <div class="icon" id="iconoTimbre">🔔</div>
   <h1 id="tituloTimbre">Timbre de Seba</h1>
-  <p id="textoTimbre">Escribí tu nombre y tocá el timbre.<br>Te vas a ver acá mismo en un cuadradito.</p>
+  <p id="textoTimbre">Escribí tu nombre y tocá el timbre.</p>
   <input id="nombre" type="text" placeholder="Tu nombre">
   <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
   <div id="estado"></div>
-  <div class="video-box" id="boxVisitante"><div id="jitsiVisitante" style="width:100%; height:100%;"></div></div>
-  <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. No salgas de esta página. Cuando Seba abra la notificación te va a ver acá.</p>
+  <div class="video-box" id="boxVisitante"><div id="jitsiVisitante"></div></div>
+  <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. No salgas de esta página.</p>
 </div>
 
-<!-- DUEÑO -->
-<div class="card" id="vistaDueno" style="display:none;">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+<!-- DUEÑO - SOLO VIDEO, COMO TALENTO FUGAZ -->
+<div class="card" id="vistaDueno" style="display:none; padding:12px;">
+  <div class="top-limpio">
     <b id="tituloDueno">🔔 Alguien en la puerta</b>
-    <span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span>
+    <span class="live">● EN VIVO</span>
   </div>
-  <div class="video-box" id="boxDueno" style="display:block; height:400px;"><div id="jitsiDueno" style="width:100%; height:100%;"></div></div>
-  <p class="ayuda">Si no lo ves todavía, esperá 5 segundos. El visitante ya está en vivo, se conecta solo.</p>
-  <button class="btn-sec" onclick="location.reload()">🔄 Recargar video</button>
+  <div class="video-box" id="boxDueno" style="display:block; height:78vh; margin-top:0;"><div id="jitsiDueno"></div></div>
+  <p class="ayuda">Solo video, sin botones ni distracciones.</p>
 </div>
 
 <script>
@@ -52,8 +54,7 @@
   const vivo = params.get('vivo');
   const nombreDueno = params.get('nombre');
 
-  function entrarJitsi(sala, contenedor, nombreMostrar) {
-    const domain = 'meet.jit.si';
+  function entrarJitsiLimpio(sala, contenedor, nombreMostrar, esDueno) {
     const options = {
       roomName: sala,
       width: '100%',
@@ -61,33 +62,65 @@
       parentNode: document.querySelector('#' + contenedor),
       userInfo: { displayName: nombreMostrar },
       configOverwrite: {
-        prejoinPageEnabled: false, // NO pide nombre, entra directo
-        startWithAudioMuted: false,
+        prejoinPageEnabled: false,
+        disableDeepLinking: true,
+        startWithAudioMuted: esDueno ? true : false, // dueño entra muteado para no hacer eco, después si quiere activa
         startWithVideoMuted: false,
-        disableDeepLinking: true, // NO te manda a bajar la app
         disableInviteFunctions: true,
         enableWelcomePage: false,
+        enableNoisyMicDetection: false,
+        disableThirdPartyRequests: true,
+        // Quita todo lo que distrae
+        filmstrip: { disabled: true }, // sin mini ventanitas
+        disableFilmstripAutohide: true,
+        hideConferenceSubject: true,
+        hideConferenceTimer: true,
+        hideParticipantsStats: true,
+        disableChat: true,
+        disablePrivateChat: true,
+        disableReactions: true,
+        disablePolls: true,
+        disableWhiteboard: true,
+        disableRecording: true,
+        disableLiveStreaming: true,
+        disableModeratorIndicator: true,
+        disableParticipantIndicators: true,
+        disableVideoQualityLabel: true,
+        disableAudioLevels: true,
+        disableConnectionIndicator: true,
+        disableTileView: true,
+        hideDisplayName: true, // sin nombre flotando
+        disableSelfView: esDueno, // dueño no se ve a sí mismo, solo ve al visitante
       },
       interfaceConfigOverwrite: {
         SHOW_JITSI_WATERMARK: false,
         SHOW_WATERMARK_FOR_GUESTS: false,
-        TOOLBAR_BUTTONS: ['microphone','camera','hangup'],
+        SHOW_POWERED_BY: false,
+        SHOW_PROMOTIONAL_CLOSE_PAGE: false,
         MOBILE_APP_PROMO: false,
+        TOOLBAR_BUTTONS: [], // SIN BARRA DE BOTONES
+        TOOLBAR_ALWAYS_VISIBLE: false,
+        VIDEO_LAYOUT_FIT: 'both',
+        FILM_STRIP_MAX_HEIGHT: 0,
+        VERTICAL_FILMSTRIP: false,
+        DISPLAY_WELCOME_PAGE_CONTENT: false,
+        HIDE_INVITE_MORE_HEADER: true,
+        DISABLE_VIDEO_BACKGROUND: true,
+        SHOW_CHROME_EXTENSION_BANNER: false,
+        DEFAULT_REMOTE_DISPLAY_NAME: '',
+        DEFAULT_LOCAL_DISPLAY_NAME: '',
       }
     };
-    return new JitsiMeetExternalAPI(domain, options);
+    return new JitsiMeetExternalAPI('meet.jit.si', options);
   }
 
-  // ===== DUEÑO: entra directo a la misma sala, sin pedir nada =====
   if (vivo) {
     document.getElementById('vistaTimbre').style.display = 'none';
-    document.getElementById('vistaDueno').style.display = 'block';
+    document.getElementById('vistaDueno').style.display = 'flex';
     if (nombreDueno) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDueno) + ' en la puerta';
-    // Sala = mismo ID del vivo, así se encuentran
-    entrarJitsi('timbre-' + vivo, 'jitsiDueno', 'Seba');
+    entrarJitsiLimpio('timbre-' + vivo, 'jitsiDueno', 'Seba', true);
   }
 
-  // ===== VISITANTE =====
   async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn');
@@ -98,27 +131,22 @@
     btn.disabled = true;
     btn.textContent = 'Enviando...';
     estado.textContent = 'Mandando aviso...';
-
     try {
       await fetch('https://ntfy.sh/' + encodeURIComponent(casa), {
         method: 'POST',
         headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' },
         body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno
       });
-
-      // Se queda en la web, muestra el cuadradito con Jitsi adentro
       estado.textContent = '¡Listo! Estás en vivo.';
       document.getElementById('iconoTimbre').textContent = '📹';
       document.getElementById('tituloTimbre').textContent = 'Estás en vivo';
-      document.getElementById('textoTimbre').textContent = 'Seba te está viendo en este cuadradito. No salgas de acá.';
+      document.getElementById('textoTimbre').textContent = 'Seba te está viendo. No salgas de acá.';
       document.getElementById('nombre').style.display = 'none';
       document.getElementById('boxVisitante').style.display = 'block';
       document.getElementById('ayudaVisitante').style.display = 'block';
       btn.textContent = '🔔 TOCAR DE NUEVO';
       btn.disabled = false;
-
-      entrarJitsi(vivoId, 'jitsiVisitante', nombre);
-
+      entrarJitsiLimpio(vivoId, 'jitsiVisitante', nombre, false);
     } catch(e) {
       estado.textContent = 'No se pudo mandar: ' + e.message;
       btn.disabled = false;
