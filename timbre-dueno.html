@@ -1,73 +1,59 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Timbre Dueño</title>
-<style>body{margin:0;font-family:system-ui;background:#0a0a0a;color:#fff;padding:16px}button{width:100%;padding:16px;background:#facc15;border:0;border-radius:12px;font-weight:800;font-size:18px}.item{background:#161616;border:1px solid #333;padding:14px;border-radius:14px;margin-top:10px;font-size:18px}.item.nuevo{border-color:#facc15;background:#2a2200;animation:parpadeo 0.6s infinite alternate}@keyframes parpadeo{from{transform:scale(1)}to{transform:scale(1.02)}}</style>
-</head><body>
-<h2>🔔 Timbre Dueño</h2>
-<p>1. Poné el código de tu casa, 2. Apretá ACTIVAR, 3. Dejá esta página abierta o agregala a pantalla principal.</p>
-<input id="casa" value="" placeholder="Ej: casa-juan-4821" style="width:100%;padding:14px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;box-sizing:border-box">
-<button onclick="activar()" style="margin-top:10px">🔔 ACTIVAR TIMBRE</button>
-<p id="estado" style="color:#888">Sin activar</p>
-<div id="lista"></div>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const firebaseConfig = { apiKey: "AIzaSyCrvk_JAqEEYFK1Ayy1xZyHq4b7ciuNF4w", authDomain: "cerati-conferencias.firebaseapp.com", projectId: "cerati-conferencias", storageBucket: "cerati-conferencias.firebasestorage.app", messagingSenderId: "536788732245", appId: "1:536788732245:web:a25166185f61f4f904c7dc" };
-const app = initializeApp(firebaseConfig); const db = getFirestore(app);
-let audioCtx=null;
-let desuscribir = null;
-let tiempoActivacion = 0;
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timbre - Viendo en vivo</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: sans-serif; background: #000; color: white; min-height: 100dvh; display: flex; flex-direction: column; }
+  header { padding: 14px 16px; background: #111; display: flex; align-items: center; justify-content: space-between; }
+  header b { font-size: 17px; }
+  .live { background: #ff0000; color: white; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
+  .video-wrap { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; min-height: 60vh; }
+  iframe { width: 100%; height: 70vh; border: none; background: #000; }
+  .botones { padding: 16px; display: flex; gap: 10px; }
+  .botones a, .botones button { flex: 1; text-align: center; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; border: none; cursor: pointer; text-decoration: none; }
+  .hablar { background: #25D366; color: #000; }
+  .cerrar { background: #333; color: white; }
+  .ayuda { text-align: center; color: #888; font-size: 13px; padding: 0 16px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <b id="titulo">🔔 Alguien en la puerta</b>
+  <span class="live">● EN VIVO</span>
+</header>
 
-function sonar(){
-  try{
-    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-    [523, 659, 784].forEach((f,i)=>{
-      let o=audioCtx.createOscillator(); let g=audioCtx.createGain();
-      o.connect(g); g.connect(audioCtx.destination); o.frequency.value=f; o.type='sine';
-      g.gain.setValueAtTime(0.6, audioCtx.currentTime + i*0.35);
-      g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i*0.35 + 0.7);
-      o.start(audioCtx.currentTime + i*0.35); o.stop(audioCtx.currentTime + i*0.35 + 0.7);
-    });
-    if(navigator.vibrate) navigator.vibrate([500,200,500,200,800]);
-  }catch(e){}
-}
+<div class="video-wrap">
+  <iframe id="visor" allow="autoplay; camera; microphone" allowfullscreen></iframe>
+</div>
 
-window.activar = () => {
-  const casa = document.getElementById('casa').value.trim();
-  if(!casa){ alert('Escribí tu código de casa'); return; }
-  if(desuscribir) desuscribir();
-  document.getElementById('lista').innerHTML = '';
-  tiempoActivacion = Date.now();
-  document.getElementById('estado').innerText = '✅ Activado para: '+casa+' - Dejá esto abierto';
-  sonar();
-  const q = query(collection(db,"timbres"), where("casa","==",casa));
-  desuscribir = onSnapshot(q, (snap)=>{
-    snap.docChanges().forEach(ch=>{
-      if(ch.type==='added'){
-        const d = ch.doc.data() || {};
-        let fechaMs = Date.now();
-        try{ if(d.fecha && d.fecha.toDate) fechaMs = d.fecha.toDate().getTime(); }catch(e){}
-        if(fechaMs < tiempoActivacion - 2000) return;
+<div class="botones">
+  <button class="hablar" onclick="hablar()">🎤 HABLAR</button>
+  <button class="cerrar" onclick="window.close()">Cerrar</button>
+</div>
+<p class="ayuda" id="ayuda">Si no se ve, esperá 3 segundos. El visitante tiene que permitir la cámara.</p>
 
-        // 1. PRIMERO EL CARTELITO, SIEMPRE, SIN NADA QUE LO PUEDA ROMPER
-        const nombreMostrar = (d.nombre && d.nombre.toString().trim()) ? d.nombre : 'Alguien sin nombre';
-        const div = document.createElement('div');
-        div.className = 'item nuevo';
-        div.textContent = '🔔 ' + nombreMostrar + ' - ' + new Date(fechaMs).toLocaleString();
-        document.getElementById('lista').prepend(div);
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const vivo = params.get('vivo') || '';
+  const nombre = params.get('nombre') || 'Visitante';
+  document.getElementById('titulo').textContent = '🔔 ' + decodeURIComponent(nombre) + ' en la puerta';
 
-        // 2. DESPUES EL SONIDO
-        sonar(); setTimeout(()=>sonar(), 600);
-      }
-    });
-  });
-};
+  if (!vivo) {
+    document.getElementById('ayuda').textContent = 'No hay ID de vivo. Abrí este link desde la notificación de ntfy.';
+  } else {
+    // Vista del dueño - solo ver, sin pedir cámara
+    document.getElementById('visor').src = 'https://vdo.ninja/?view=' + vivo + '&cleanoutput&autoplay&cleanviewer&hidehome';
+  }
 
-const params = new URLSearchParams(window.location.search);
-const casaURL = params.get('casa');
-if(casaURL){
-  document.getElementById('casa').value = casaURL;
-  setTimeout(()=>{ window.activar(); }, 300);
-}
-</script></body></html>
+  function hablar() {
+    // Para hablarle, abrimos el mismo vivo pero con audio de ida y vuelta
+    // Es solo apretar un botón, no hay que crear cuenta
+    const url = 'https://vdo.ninja/?view=' + vivo + '&cleanoutput&autoplay&cleanviewer&hidehome&mic';
+    window.open(url, '_blank');
+  }
+</script>
+</body>
+</html>
