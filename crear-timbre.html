@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crear Timbre - Para Vender</title>
+<style>
+  body{font-family:system-ui;background:#111;color:#fff;padding:20px;text-align:center}
+  .card{background:#1e1e1e;padding:20px;border-radius:16px;max-width:480px;margin:auto}
+  input{width:90%;padding:14px;border-radius:10px;border:none;font-size:18px;text-align:center;margin:10px 0}
+  button{background:#ffe600;color:#000;border:none;padding:14px 20px;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;width:100%;margin-top:10px}
+  button.sec{background:#fff}
+  .box{background:#000;padding:15px;border-radius:12px;margin-top:15px;text-align:left;word-break:break-all}
+  .qr{background:#fff;padding:15px;border-radius:12px;margin-top:15px;color:#000}
+  .qr img{width:220px;height:220px}
+  small{color:#aaa}
+  @media print{ body{background:#fff;color:#000} .no-print{display:none} .card{box-shadow:none} .qr{border:2px solid #000} }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>🔔 CREAR TIMBRE NUEVO</h2>
+  <p><small>Solo para vos. No le pases esta página al cliente.</small></p>
+
+  <input id="nombre" placeholder="Nombre del cliente Ej: Juan" value="">
+  <button onclick="generar()">✨ GENERAR TIMBRE</button>
+
+  <div id="resultado" style="display:none">
+    <div class="box">
+      <b>Cliente:</b> <span id="rNombre"></span><br>
+      <b>Código:</b> <span id="rCodigo" style="color:#ffe600"></span>
+    </div>
+
+    <div class="qr">
+      <h3>1. QR PARA LA PUERTA</h3>
+      <p>Este se imprime y se pega afuera</p>
+      <img id="qrVisita" src="">
+      <p><small id="linkVisita"></small></p>
+      <button class="sec no-print" onclick="copiar('linkVisita')">📋 COPIAR LINK VISITA</button>
+    </div>
+
+    <div class="qr">
+      <h3>2. QR / LINK PARA EL DUEÑO</h3>
+      <p>Este lo abre en su celu y aprieta ACTIVAR</p>
+      <img id="qrDueno" src="">
+      <p><small id="linkDueno"></small></p>
+      <button class="sec no-print" onclick="copiar('linkDueno')">📋 COPIAR LINK DUEÑO</button>
+    </div>
+
+    <button class="no-print" onclick="window.print()">🖨️ IMPRIMIR HOJA PARA EL CLIENTE</button>
+    <button class="sec no-print" onclick="whatsapp()">💬 MANDAR POR WHATSAPP</button>
+  </div>
+</div>
+
+<script>
+let codigoActual="", nombreActual="", urlVisita="", urlDueno="";
+function generar(){
+  let n = document.getElementById('nombre').value.trim() || "Cliente";
+  nombreActual = n;
+  let limpio = n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+  let num = Math.floor(1000 + Math.random()*9000);
+  codigoActual = "casa-" + limpio + "-" + num;
+  let base = "https://familygameshow.github.io/cerati/";
+  urlVisita = base + "timbre.html?casa=" + codigoActual;
+  urlDueno = base + "timbre-dueno.html?casa=" + codigoActual;
+
+  document.getElementById('rNombre').innerText = n;
+  document.getElementById('rCodigo').innerText = codigoActual;
+  document.getElementById('linkVisita').innerText = urlVisita;
+  document.getElementById('linkDueno').innerText = urlDueno;
+  document.getElementById('qrVisita').src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(urlVisita);
+  document.getElementById('qrDueno').src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(urlDueno);
+  document.getElementById('resultado').style.display = "block";
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function copiar(id){
+  let txt = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(txt).then(()=>alert("Copiado: " + txt));
+}
+function whatsapp(){
+  let msg = "Hola " + nombreActual + " 🔔 Tu timbre ya está listo!%0A%0A1️⃣ PEGÁ ESTE QR EN TU PUERTA:%0A" + urlVisita + "%0A%0A2️⃣ ABRÍ ESTE LINK EN TU CELU Y APRETÁ ACTIVAR:%0A" + urlDueno + "%0A%0A3️⃣ Dejá esa página abierta. Cuando alguien escanee el QR, tu celu va a sonar.%0A%0A Tu código es: " + codigoActual;
+  window.open("https://wa.me/?text=" + msg, "_blank");
+}
+</script>
+</body>
+</html>
