@@ -45,7 +45,6 @@
   .bloque-cortar h2 { border: 0 !important; font-size: 22px !important; margin: 0 0 6px !important; }
   .bloque-cortar .sub { font-size: 15px; font-weight: 700; color: #000; margin-bottom: 8px; }
   .bloque-cortar .qr { margin: 10px 0; } .bloque-cortar .pie { font-size: 12px; color: #666; }
-  .bloque-verde { border-color: #00b894; background: #eafff8; }
   .bloque-info { border: 1px solid #ddd; border-radius: 12px; padding: 14px; margin: 10px 0; }
   .sticker-publi { border: 2px dashed #000; border-radius: 12px; padding: 12px; margin: 14px auto; text-align: center; background: #fff; color: #000; max-width: 300px; }
   .sticker-publi .t1 { font-size: 16px; font-weight: 900; line-height: 1.2; }
@@ -57,10 +56,9 @@
 </head>
 <body>
 
-<!-- CREAR ZONA -->
 <div class="card" id="vistaCrear" style="display:none;">
   <div style="font-size:48px">🔔</div><h1><b>ME SUENA</b> - Crear Zona</h1>
-  <p>Creá un edificio, barrio, pasillo o casa sola. Te genera 1 QR para la entrada + 1 QR por cada unidad que pagó.</p>
+  <p>Creá un edificio, barrio, pasillo o casa sola.</p>
   <select id="crearTipo">
     <option value="Barrio">🏘️ Barrio</option>
     <option value="Edificio">🏢 Edificio</option>
@@ -69,17 +67,15 @@
   </select>
   <input id="crearZonaNombre" placeholder="Nombre de la zona: Ej: AMEBS">
   <input id="crearZonaId" placeholder="ID zona: Ej: amebs (sin espacios)">
-  <textarea id="crearUnidades" placeholder="Poné una unidad por renglón. Ej para AMEBS:&#10;Mz 5 Casa 29&#10;Mz 5 Casa 30&#10;Mz 5 Casa 31&#10;&#10;Ej para edificio:&#10;1A&#10;1B&#10;F4"></textarea>
-  <p class="ayuda">Tip AMEBS: poné "Mz 5 Casa 29" así el repartidor filtra por Manzana.</p>
+  <textarea id="crearUnidades" placeholder="Poné una unidad por renglón. Ej:&#10;Mz 5 Casa 29&#10;Mz 5 Casa 30&#10;Mz 5 Casa 31"></textarea>
   <button onclick="crearZona()">GENERAR ZONA →</button>
   <div id="crearResultado" style="display:none; text-align:left; margin-top:14px;">
-    <div class="qr-box"><b>🔔 QR ENTRADA - PARA PEGAR EN LA ENTRADA</b><p id="qrZonaSub">Este lo escanea el visitante</p><div id="qrZona" style="text-align:center"></div><div class="linkbox" id="linkZona" style="background:#f2f2f2; color:#000;"></div></div>
+    <div class="qr-box"><b>🔔 QR ENTRADA - PARA PEGAR EN LA ENTRADA</b><p id="qrZonaSub"></p><div id="qrZona" style="text-align:center"></div><div class="linkbox" id="linkZona" style="background:#f2f2f2; color:#000;"></div></div>
     <div id="listaUnidadesCrear"></div>
     <button style="background:#ffcc00;" onclick="generarPDFZona()">📄 GENERAR PDF CARTEL ENTRADA</button>
-    <p class="ayuda">Para activar una unidad cuando te paga: tocá "ACTIVAR" al lado de esa unidad. Las demás quedan con candado y venden solas.</p>
   </div>
   <hr style="border:0; border-top:1px solid #333; margin:16px 0;">
-  <p style="color:#fff; font-weight:800;">O crear casa sola rápida (como antes)</p>
+  <p style="color:#fff; font-weight:800;">O crear casa sola rápida</p>
   <input id="crearDueno" placeholder="Nombre dueño: Ej: Guada">
   <input id="crearCasa" placeholder="Casa: Ej: casa-guada-123">
   <button class="sec" onclick="crearTimbreSimple()">GENERAR TIMBRE CASA SOLA →</button>
@@ -88,9 +84,14 @@
     <div class="qr-box" style="background:#e8fff8; border:2px solid #00f5d4;"><b>🏠 QR DUEÑO</b><div id="qrPanel" style="text-align:center"></div><div class="linkbox" id="linkPanel" style="background:#fff; color:#000;"></div></div>
     <button style="background:#ffcc00;" onclick="generarPDF()">📄 GENERAR PDF PARA EL CLIENTE</button>
   </div>
+  <div id="buscarZonaBox" style="margin-top:16px; border-top:1px solid #333; padding-top:12px;">
+    <p style="color:#fff; font-weight:800;">¿Ya tenés un barrio creado y te pagó uno?</p>
+    <input id="buscarZonaId" placeholder="Escribí el ID de la zona: Ej: amebs">
+    <button class="sec" onclick="cargarZonaExistente()">🔍 BUSCAR ZONA Y VER UNIDADES</button>
+    <div id="listaZonaExistente"></div>
+  </div>
 </div>
 
-<!-- PDF -->
 <div id="hojaPDF">
   <h1>🔔 <b>ME SUENA</b></h1>
   <p style="text-align:center; font-size:20px; font-weight:800;" id="pdfTitulo">ME SUENA - AMEBS</p>
@@ -103,8 +104,6 @@
     <div class="qr" id="pdfQR"></div>
     <div class="pie">Si no anda el QR, entrá a:<br><span id="pdfLinkVisitante"></span></div>
   </div>
-
-  <!-- STICKER PUBLICIDAD CHIQUITO - PEGAR ABAJO DEL TIMBRE -->
   <div class="corte">✂️ - - - - - - - - - - - - - - - - - - - - - - - - CORTAR POR ACÁ - RECORTABLE PUBLICIDAD - - - - - - - - - - - - - - - - - - - - - - - - ✂️</div>
   <div class="sticker-publi">
     <div class="t1">🔔 ¿TE GUSTÓ ESTE TIMBRE?</div>
@@ -112,19 +111,10 @@
     <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=https%3A%2F%2Fwa.me%2F5492215983871%3Ftext%3DHola!%20Vi%20el%20timbre%20ME%20SUENA%20y%20quiero%20uno%20para%20mi%20casa.%20%C2%BFCu%C3%A1nto%20sale%20y%20cu%C3%A1ndo%20me%20lo%20instal%C3%A1s%3F" style="width:130px; height:130px;">
     <div class="pie2">Instalación en 15 min - La Plata<br>WhatsApp 221 598-3871</div>
   </div>
-  <p style="text-align:center; font-size:12px; color:#888;">↑ Este cartelito chiquito se pega ABAJO del timbre. El QR grande es para tocar, el chiquito es para pedirlo.</p>
-
+  <p style="text-align:center; font-size:12px; color:#888;">↑ Este cartelito chiquito se pega ABAJO del timbre.</p>
   <div class="bloque-info">
-    <h2>Para los vecinos - Cómo activar tu casa</h2>
-    <p>Si tu casa sale con candado 🔒, todavía no está activada. Escribinos y la activamos en el día.</p>
     <h2>Para que suene aunque esté bloqueado</h2>
-    <ol>
-      <li>Instalá <b>ntfy</b> desde Play Store / App Store (gratis).</li>
-      <li>Abrila → botón <b>+</b> → escribí tu tema: <b id="pdfTema"></b> → Suscribirse.</li>
-      <li>En Ajustes de ntfy poné sonido al máximo y vibración prendida.</li>
-      <li>Listo. Cuando toquen, tu celu suena aunque esté bloqueado.</li>
-    </ol>
-    <p><b>¿Querés otro sonido de timbre?</b> En la misma app ntfy podés cambiar el ringtone del timbre por el que más te guste.</p>
+    <ol><li>Instalá <b>ntfy</b> desde Play Store / App Store (gratis).</li><li>Abrila → botón <b>+</b> → escribí tu tema: <b id="pdfTema"></b> → Suscribirse.</li><li>En Ajustes de ntfy poné sonido al máximo y vibración prendida.</li><li>Listo.</li></ol>
     <h2>Cómo hablarle al visitante</h2>
     <ul><li><b>Botones:</b> "Ahí voy", "No estoy en casa", "Dejá el paquete al vecino".</li><li><b>Escribir:</b> Ej: "Dejale el paquete al vecino de al lado".</li><li><b>Hablar:</b> Mantené apretado <b>🎤 MANTENER PARA HABLAR</b>.</li></ul>
     <p style="text-align:center; margin-top:16px; font-size:12px; color:#888;">ME SUENA - La Plata - WhatsApp 221 598-3871</p>
@@ -132,7 +122,6 @@
   <div class="no-print" style="text-align:center; margin-top:16px;"><button onclick="window.print()" style="width:auto; padding:12px 24px;">🖨️ IMPRIMIR / GUARDAR COMO PDF</button> <button onclick="cerrarPDF()" class="sec" style="width:auto; padding:12px 24px;">Volver</button></div>
 </div>
 
-<!-- ZONA VISITANTE -->
 <div class="card" id="vistaZona" style="display:none;">
   <div style="font-size:48px">🔔</div><h1><b>ME SUENA</b></h1>
   <h1 id="tituloZona">Barrio AMEBS</h1>
@@ -140,11 +129,10 @@
   <input id="buscadorZona" placeholder="Buscar... Ej: Mz 5, Casa 29, F4" oninput="filtrarZona()">
   <div id="filtrosManzana" style="margin-top:6px;"></div>
   <div class="grid" id="gridZona"></div>
-  <p class="ayuda" id="ayudaZona">Si tu casa sale con 🔒, todavía no tiene ME SUENA activado. Tocá igual y te dice cómo activarlo.</p>
+  <p class="ayuda">Si tu casa sale con 🔒, todavía no tiene ME SUENA activado.</p>
   <button class="sec" onclick="location.href=location.origin+location.pathname">← Volver</button>
 </div>
 
-<!-- PANEL -->
 <div class="card" id="vistaPanel" style="display:none;">
   <div style="font-size:48px">🏠</div><h1 id="tituloPanel">Panel de tu casa</h1>
   <p>Dejá esta página abierta. Cuando toquen, suena acá solo.</p>
@@ -163,7 +151,6 @@
   </div>
 </div>
 
-<!-- VISITANTE CASA -->
 <div class="card" id="vistaTimbre">
   <div style="font-size:56px">🔔</div><h1 id="tituloTimbre">ME SUENA</h1>
   <p id="textoTimbre">Escribí tu nombre y tocá el timbre.</p>
@@ -175,7 +162,6 @@
   <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. Si el dueño te habla, lo vas a escuchar acá.</p>
 </div>
 
-<!-- DUEÑO NTFY -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center;"><b id="tituloDueno">🔔 Alguien en la puerta</b><span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span></div>
   <div class="video-box" id="boxDueno" style="display:block; height:420px;"><video id="videoDueno" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
@@ -206,43 +192,82 @@
   document.getElementById('tituloTimbre').textContent = 'ME SUENA - ' + nombreCasa;
   let pc = null, localStream = null, vivoActual = null, audioCtx = null, micStream = null, micTrack = null, panelActivo = false;
   let ultimoDueno = '', ultimoCasa = '', ultimoLinkV = '', ultimoLinkP = '';
-  let zonaActual = null, unidadesZona = [], filtroManzana = '';
+  let zonaActual = null, unidadesZona = [], filtroManzana = '', ultimoZonaIdActivada = '';
   const sinParametros = !crear && !panelCasa && !vivo && !casaParam && !zonaParam;
   if (crear || sinParametros) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
+
+  // ===== ZONAS - CREAR + ACTIVAR CON QR AUTOMATICO =====
   async function crearZona() {
     const tipo = document.getElementById('crearTipo').value;
     const nombre = document.getElementById('crearZonaNombre').value.trim() || 'Mi Zona';
     const zonaId = (document.getElementById('crearZonaId').value.trim().toLowerCase().replace(/\s+/g,'-') || 'zona-' + Math.floor(Math.random()*9000));
     const lineas = document.getElementById('crearUnidades').value.split('\n').map(s=>s.trim()).filter(Boolean);
     if (!lineas.length) { alert('Poné al menos una unidad, ej: Mz 5 Casa 29'); return; }
-    const unidades = lineas.map((u,i) => { const casa = (zonaId + '-' + u.toLowerCase().replace(/[^a-z0-9]+/g,'-')).replace(/-+/g,'-'); return { nombre: u, casaId: casa, activo: false, dueno: '' }; });
+    const unidades = lineas.map(u => { const casa = (zonaId + '-' + u.toLowerCase().replace(/[^a-z0-9]+/g,'-')).replace(/-+/g,'-'); return { nombre: u, casaId: casa, activo: false, dueno: '' }; });
     await db.collection('mesuena_zonas').doc(zonaId).set({ nombre, tipo, zonaId, unidades, creado: Date.now() });
     const base = location.origin + location.pathname;
     const linkZona = base + '?zona=' + encodeURIComponent(zonaId);
-    ultimoLinkV = linkZona; ultimoDueno = nombre; ultimoCasa = zonaId;
+    ultimoLinkV = linkZona; ultimoDueno = nombre; ultimoCasa = zonaId; ultimoZonaIdActivada = zonaId;
     document.getElementById('linkZona').textContent = linkZona;
     document.getElementById('qrZona').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(linkZona) + '">';
     document.getElementById('qrZonaSub').textContent = 'QR Entrada - ' + tipo + ' ' + nombre;
-    let html = '<p style="color:#fff; font-weight:800; margin-top:10px;">Unidades - Tocá ACTIVAR cuando te paguen:</p>';
-    unidades.forEach((u,idx) => { const linkPanel = base + '?panel=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre); html += '<div style="background:#111; border:1px solid #333; border-radius:10px; padding:10px; margin:6px 0; font-size:13px; color:#fff;"><b>' + u.nombre + '</b> - ' + (u.activo ? '✅ ACTIVO' : '🔒 BLOQUEADO') + '<br><span style="color:#888; font-size:11px;">Panel: ' + linkPanel + '</span><br><button class="sec" style="padding:8px; font-size:13px;" onclick="activarUnidad(\''+zonaId+'\','+idx+')">✅ ACTIVAR ESTA UNIDAD</button></div>'; });
-    document.getElementById('listaUnidadesCrear').innerHTML = html;
     document.getElementById('crearResultado').style.display = 'block';
+    renderListaUnidades(zonaId, { nombre, tipo, zonaId, unidades }, 'listaUnidadesCrear');
     zonaActual = { nombre, tipo, zonaId, unidades };
   }
-  async function activarUnidad(zonaId, idx) {
+  async function cargarZonaExistente() {
+    const zonaId = document.getElementById('buscarZonaId').value.trim().toLowerCase().replace(/\s+/g,'-');
+    if (!zonaId) { alert('Poné el ID, ej: amebs'); return; }
+    const doc = await db.collection('mesuena_zonas').doc(zonaId).get();
+    if (!doc.exists) { alert('No encontré esa zona. Fijate el ID.'); return; }
+    ultimoZonaIdActivada = zonaId;
+    renderListaUnidades(zonaId, doc.data(), 'listaZonaExistente');
+  }
+  function renderListaUnidades(zonaId, data, contenedorId) {
+    const base = location.origin + location.pathname;
+    let html = '<p style="color:#fff; font-weight:800; margin-top:10px;">Unidades de ' + data.nombre + ' - Tocá ACTIVAR cuando te paguen, te genera el QR solo:</p>';
+    data.unidades.forEach((u, idx) => {
+      const linkPanel = base + '?panel=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
+      const linkTocar = base + '?casa=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
+      html += '<div style="background:#111; border:1px solid #333; border-radius:10px; padding:10px; margin:6px 0; font-size:13px; color:#fff;">'
+                + '<b>' + u.nombre + '</b> - ' + (u.activo ? '✅ ACTIVO' : '🔒 BLOQUEADO')
+                + '<br><button class="sec" style="padding:10px; font-size:13px;" onclick="activarUnidad(\''+zonaId+'\','+idx+',\''+contenedorId+'\')">✅ ACTIVAR Y GENERAR QR HELADERA</button>'
+                + '<div id="qr-auto-'+contenedorId+'-'+idx+'" style="display:none; background:#fff; color:#000; border-radius:10px; padding:12px; margin-top:8px; text-align:center;"></div>'
+                + (u.activo ? '<br><button class="sec" style="padding:8px; font-size:12px;" onclick="mostrarQRHeladera(\''+idx+'\',\''+contenedorId+'\',\''+encodeURIComponent(u.nombre)+'\',\''+encodeURIComponent(linkPanel)+'\',\''+u.casaId+'\')">🧲 VER QR HELADERA DE NUEVO</button>' : '')
+                + '</div>';
+    });
+    document.getElementById(contenedorId).innerHTML = html;
+  }
+  async function activarUnidad(zonaId, idx, contenedorId) {
     const doc = await db.collection('mesuena_zonas').doc(zonaId).get();
     if (!doc.exists) return;
-    const data = doc.data(); data.unidades[idx].activo = true;
+    const data = doc.data();
+    data.unidades[idx].activo = true;
     await db.collection('mesuena_zonas').doc(zonaId).update({ unidades: data.unidades });
-    alert('Activado: ' + data.unidades[idx].nombre + '. Ya le suena. Mandale su QR de heladera.');
-    crearZonaMostrarLista(zonaId, data);
-  }
-  function crearZonaMostrarLista(zonaId, data) {
+    // Re-render y auto-mostrar QR
+    renderListaUnidades(zonaId, data, contenedorId);
+    const u = data.unidades[idx];
     const base = location.origin + location.pathname;
-    let html = '<p style="color:#fff; font-weight:800; margin-top:10px;">Unidades:</p>';
-    data.unidades.forEach((u,idx) => { const linkPanel = base + '?panel=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre); html += '<div style="background:#111; border:1px solid #333; border-radius:10px; padding:10px; margin:6px 0; font-size:13px; color:#fff;"><b>' + u.nombre + '</b> - ' + (u.activo ? '✅ ACTIVO' : '🔒 BLOQUEADO') + '<br><span style="color:#888; font-size:11px;">Panel: ' + linkPanel + '</span><br><button class="sec" style="padding:8px; font-size:13px;" onclick="activarUnidad(\''+zonaId+'\','+idx+')">✅ ACTIVAR</button></div>'; });
-    document.getElementById('listaUnidadesCrear').innerHTML = html;
+    const linkPanel = base + '?panel=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
+    // Esperar que se renderice
+    setTimeout(() => { mostrarQRHeladera(idx, contenedorId, encodeURIComponent(u.nombre), encodeURIComponent(linkPanel), u.casaId); }, 100);
   }
+  function mostrarQRHeladera(idx, contenedorId, nombreEncoded, linkPanelEncoded, casaId) {
+    const nombre = decodeURIComponent(nombreEncoded);
+    const linkPanel = decodeURIComponent(linkPanelEncoded);
+    const div = document.getElementById('qr-auto-' + contenedorId + '-' + idx);
+    if (!div) return;
+    div.style.display = 'block';
+    div.innerHTML = '<b style="font-size:16px;">🧲 QR HELADERA - ' + nombre + '</b><p style="color:#555; font-size:12px;">Hacé captura y mandáselo por WhatsApp. Este QR abre SU panel.</p>'
+            + '<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(linkPanel) + '" style="width:220px; height:220px;">'
+            + '<div style="word-break:break-all; font-size:11px; background:#f2f2f2; padding:8px; border-radius:8px; margin:8px 0;">' + linkPanel + '</div>'
+            + '<p style="font-size:12px; color:#333;"><b>Tema ntfy:</b> ' + casaId + '</p>'
+            + '<p style="font-size:12px; color:#333;">Texto para mandarle:<br><b>Hola! Ya tenés activo ME SUENA en ' + nombre + ' 🔔 Pegá este QR en tu heladera. Cuando te tocan, te suena acá.</b></p>'
+            + '<button onclick="copiarLinkPanel(\''+encodeURIComponent(linkPanel)+'\')" style="background:#25D366; padding:10px; font-size:13px;">📋 COPIAR LINK PANEL</button>';
+    div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function copiarLinkPanel(encoded) { const t = decodeURIComponent(encoded); navigator.clipboard.writeText(t).then(()=>alert('Copiado! Ahora pegalo en WhatsApp.')); }
+
   if (zonaParam) {
     document.getElementById('vistaTimbre').style.display = 'none';
     document.getElementById('vistaZona').style.display = 'block';
