@@ -30,83 +30,101 @@
   .qr-box { background: #fff; color: #000; border-radius: 12px; padding: 14px; margin: 10px 0; text-align: center; }
   .qr-box b { font-size: 16px; }
   .qr-box p { color: #555; font-size: 12px; margin: 6px 0; }
-  #hojaPDF { display: none; background: #fff; color: #000; padding: 24px; max-width: 600px; width: 100%; text-align: left; border-radius: 8px; }
-  #hojaPDF h1 { color: #000; font-size: 28px; text-align: center; }
+
+  /* ===== PDF CON BLOQUES RECORTABLES ===== */
+  #hojaPDF { display: none; background: #fff; color: #000; padding: 20px; max-width: 620px; width: 100%; text-align: left; border-radius: 8px; }
+  #hojaPDF h1 { color: #000; font-size: 30px; text-align: center; }
   #hojaPDF h2 { font-size: 18px; margin: 16px 0 8px; border-bottom: 2px solid #00f5d4; padding-bottom: 4px; }
   #hojaPDF p, #hojaPDF li { color: #333; font-size: 14px; line-height: 1.6; }
-  #hojaPDF .qr { text-align: center; margin: 12px 0; }
   #hojaPDF .caja { background: #f2f2f2; padding: 10px; border-radius: 8px; word-break: break-all; font-size: 12px; }
+  .corte { border-top: 2px dashed #999; margin: 18px 0 10px; padding-top: 6px; text-align: center; font-size: 12px; color: #888; letter-spacing: 1px; }
+  .bloque-cortar { border: 2px dashed #000; border-radius: 12px; padding: 16px; margin: 10px 0 18px; text-align: center; background: #fff; page-break-inside: avoid; }
+  .bloque-cortar h2 { border: 0 !important; font-size: 22px !important; margin: 0 0 6px !important; }
+  .bloque-cortar .sub { font-size: 15px; font-weight: 700; color: #000; margin-bottom: 8px; }
+  .bloque-cortar .qr { margin: 10px 0; }
+  .bloque-cortar .pie { font-size: 12px; color: #666; }
+  .bloque-verde { border-color: #00b894; background: #eafff8; }
+  .bloque-info { border: 1px solid #ddd; border-radius: 12px; padding: 14px; margin: 10px 0; }
   @media print {
     body { background: #fff; display: block; padding: 0; }
     body * { visibility: hidden; }
     #hojaPDF, #hojaPDF * { visibility: visible; }
     #hojaPDF { display: block !important; position: absolute; top: 0; left: 0; max-width: 100%; }
     .no-print { display: none !important; }
+    .bloque-cortar { break-inside: avoid; }
   }
 </style>
 </head>
 <body>
 
-<!-- 1. CREAR - PRINCIPAL -->
+<!-- CREAR -->
 <div class="card" id="vistaCrear" style="display:none;">
-  <div style="font-size:48px">🔔</div>
-  <h1>Crear Timbre para vender</h1>
-  <p>Esta es tu página principal. Poné los datos del cliente y te genera sus 2 QR + su PDF.</p>
+  <div style="font-size:48px">🔔</div><h1>Crear Timbre para vender</h1>
+  <p>Esta es tu página principal. Poné los datos del cliente y te genera sus 2 QR + su PDF recortable.</p>
   <input id="crearDueno" placeholder="Nombre del dueño: Ej: Guada">
   <input id="crearCasa" placeholder="Casa: Ej: casa-guada-123">
   <button onclick="crearTimbre()">GENERAR LINKS →</button>
   <div id="crearResultado" style="display:none; text-align:left; margin-top:14px;">
-    <div class="qr-box">
-      <b>🔔 QR 1 - PARA PEGAR EN LA PUERTA</b>
-      <p>Este lo escanea el visitante</p>
-      <div id="qrVisitante" style="text-align:center"></div>
-      <div class="linkbox" id="linkVisitante" style="background:#f2f2f2; color:#000; border-color:#ddd;"></div>
-    </div>
-    <div class="qr-box" style="background:#e8fff8; border:2px solid #00f5d4;">
-      <b>🏠 QR 2 - PARA EL DUEÑO, QUE LE SUENE EN LA CASA</b>
-      <p>Este lo escanea el dueño una sola vez. No hay que copiar nada.</p>
-      <div id="qrPanel" style="text-align:center"></div>
-      <div class="linkbox" id="linkPanel" style="background:#fff; color:#000; border-color:#ddd;"></div>
-    </div>
+    <div class="qr-box"><b>🔔 QR 1 - PARA PEGAR EN LA PUERTA</b><p>Este lo escanea el visitante</p><div id="qrVisitante" style="text-align:center"></div><div class="linkbox" id="linkVisitante" style="background:#f2f2f2; color:#000;"></div></div>
+    <div class="qr-box" style="background:#e8fff8; border:2px solid #00f5d4;"><b>🏠 QR 2 - PARA EL DUEÑO, QUE LE SUENE EN LA CASA</b><p>Este lo escanea el dueño una sola vez</p><div id="qrPanel" style="text-align:center"></div><div class="linkbox" id="linkPanel" style="background:#fff; color:#000;"></div></div>
     <button class="sec" onclick="copiar('linkVisitante')">Copiar link visitante</button>
     <button class="sec" onclick="copiar('linkPanel')">Copiar link panel</button>
     <button style="background:#ffcc00;" onclick="generarPDF()">📄 GENERAR PDF PARA EL CLIENTE</button>
-    <p class="ayuda">El PDF sale con los 2 QR, nombre y links reales de este cliente. Lo descargás y lo mandás por WhatsApp.</p>
+    <p class="ayuda">El PDF sale con los bloques para recortar y pegar: puerta + heladera.</p>
   </div>
 </div>
 
-<!-- HOJA PDF -->
+<!-- HOJA PDF RECORTABLE -->
 <div id="hojaPDF">
   <h1>🔔 Timbre Inteligente</h1>
-  <p style="text-align:center; font-size:18px; font-weight:800;" id="pdfTitulo">Timbre de Guada</p>
-  <p style="text-align:center;">¡Gracias por tu compra! Acá tenés todo para usar tu timbre. Sin copiar links, solo escaneando.</p>
-  <h2>QR 1 - PARA PEGAR EN LA PUERTA 🔔</h2>
-  <p>Imprimí este y pegalo en la puerta. El visitante lo escanea, pone su nombre y toca el timbre.</p>
-  <div class="qr" id="pdfQR"></div>
-  <p>Link visitante:</p><div class="caja" id="pdfLinkVisitante"></div>
-  <h2>QR 2 - PARA VOS, EL DUEÑO 🏠</h2>
-  <p><b>Escaneá este QR con tu celu, una sola vez.</b> Te abre tu panel. Apretás ACTIVAR MI TIMBRE y listo. No tenés que copiar ningún link.</p>
-  <div class="qr" id="pdfQRPanel"></div>
-  <p>Link panel:</p><div class="caja" id="pdfLinkPanel"></div>
-  <h2>Para que suene aunque esté bloqueado - MUY IMPORTANTE</h2>
-  <p>El navegador no suena con el celu bloqueado. Por eso usamos la app del timbre:</p>
-  <ol>
-    <li>Instalá <b>ntfy</b> desde Play Store / App Store (gratis).</li>
-    <li>Abrila → botón <b>+</b> → escribí tu tema: <b id="pdfTema"></b> → Suscribirse.</li>
-    <li>En Ajustes de ntfy poné sonido al máximo y vibración prendida.</li>
-    <li>Listo. Cuando toquen, tu celu suena aunque esté bloqueado. Tocás la notificación y ves el video.</li>
-  </ol>
-  <h2>Cómo hablarle al visitante</h2>
-  <ul>
-    <li><b>Botones rápidos:</b> "Ahí voy", "No estoy en casa", "Dejá el paquete al vecino".</li>
-    <li><b>Escribir:</b> Escribí lo que quieras, ej: "Dejale el regalo al almacenero de la esquina" → Enviar.</li>
-    <li><b>Hablar en vivo:</b> Mantené apretado <b>🎤 MANTENER PARA HABLAR</b>, hablá, soltá para cortar.</li>
-  </ul>
-  <p style="text-align:center; margin-top:20px; font-size:12px; color:#888;">Timbre Inteligente - Vendido por Seba - La Plata</p>
+  <p style="text-align:center; font-size:20px; font-weight:800;" id="pdfTitulo">Timbre de Guada</p>
+  <p style="text-align:center;">¡Gracias por tu compra! Acá tenés todo. Cortá por la línea punteada y pegá cada cartelito donde va.</p>
+
+  <div class="corte">✂️ - - - - - - - - - - - - - - - - - - - - - - - - CORTAR POR ACÁ - - - - - - - - - - - - - - - - - - - - - - - - ✂️</div>
+  <!-- BLOQUE 1: PUERTA -->
+  <div class="bloque-cortar">
+    <h2>🔔 TIMBRE DE <span id="pdfNombrePuerta">GUADA</span></h2>
+    <div class="sub">TOQUE EL TIMBRE ESCANEANDO EL QR</div>
+    <p style="text-align:center; color:#555; font-size:13px;">1. Abrí la cámara de tu celu &nbsp; 2. Apuntá al QR &nbsp; 3. Poné tu nombre y tocá el timbre</p>
+    <div class="qr" id="pdfQR"></div>
+    <div class="pie">Si no anda el QR, entrá a:<br><span id="pdfLinkVisitante"></span></div>
+  </div>
+
+  <div class="corte">✂️ - - - - - - - - - - - - - - - - - - - - - - - - CORTAR POR ACÁ - - - - - - - - - - - - - - - - - - - - - - - - ✂️</div>
+  <!-- BLOQUE 2: HELADERA / PANEL -->
+  <div class="bloque-cortar bloque-verde">
+    <h2>🏠 TIMBRE DE <span id="pdfNombreHeladera">GUADA</span> - PARA LA FAMILIA</h2>
+    <div class="sub">ESCANEÁ ESTE QR PARA QUE TE SUENE EN TU CELU</div>
+    <p style="text-align:center; color:#555; font-size:13px;">Pegalo en la heladera. Cada familiar lo escanea una vez.<br>Después apretá ACTIVAR MI TIMBRE y te suena cuando toquen.</p>
+    <div class="qr" id="pdfQRPanel"></div>
+    <div class="pie">Link panel:<br><span id="pdfLinkPanel"></span></div>
+  </div>
+
+  <!-- RESTO: NO SE RECORTA, SE GUARDA -->
+  <div class="bloque-info">
+    <h2>Gracias por su compra</h2>
+    <p>Este timbre es tuyo, con tu nombre y tus links. Guardá este papel, no lo pegues. Los 2 cartelitos de arriba son los que se pegan.</p>
+    <h2>Para que suene aunque esté bloqueado - MUY IMPORTANTE</h2>
+    <ol>
+      <li>Instalá <b>ntfy</b> desde Play Store / App Store (gratis).</li>
+      <li>Abrila → botón <b>+</b> → escribí tu tema: <b id="pdfTema"></b> → Suscribirse.</li>
+      <li>En Ajustes de ntfy poné sonido al máximo y vibración prendida.</li>
+      <li>Listo. Cuando toquen, tu celu suena aunque esté bloqueado. Tocás la notificación y ves el video.</li>
+    </ol>
+    <h2>Cómo hablarle al visitante</h2>
+    <ul>
+      <li><b>Botones rápidos:</b> "Ahí voy", "No estoy en casa", "Dejá el paquete al vecino".</li>
+      <li><b>Escribir:</b> Escribí lo que quieras, ej: "Dejale el regalo al almacenero de la esquina" → Enviar.</li>
+      <li><b>Hablar en vivo:</b> Mantené apretado <b>🎤 MANTENER PARA HABLAR</b>, hablá, soltá para cortar.</li>
+    </ul>
+    <h2>Ayuda</h2>
+    <p>Si no suena: revisá que ntfy esté suscripto a tu tema y con sonido. Si no se ve video: recargá la página y permití cámara / micrófono.</p>
+    <p style="text-align:center; margin-top:16px; font-size:12px; color:#888;">Timbre Inteligente - Vendido por Seba - La Plata</p>
+  </div>
   <div class="no-print" style="text-align:center; margin-top:16px;"><button onclick="window.print()" style="width:auto; padding:12px 24px;">🖨️ IMPRIMIR / GUARDAR COMO PDF</button> <button onclick="cerrarPDF()" class="sec" style="width:auto; padding:12px 24px;">Volver</button></div>
 </div>
 
-<!-- 2. PANEL DUEÑO -->
+<!-- PANEL -->
 <div class="card" id="vistaPanel" style="display:none;">
   <div style="font-size:48px">🏠</div><h1 id="tituloPanel">Panel de tu casa</h1>
   <p>Dejá esta página abierta. Cuando toquen, suena acá solo.</p>
@@ -123,14 +141,9 @@
     <input id="msgCustomPanel" placeholder="Escribí lo que quieras... Ej: dejale el regalo al almacenero">
     <button class="sec" onclick="mandarMsgCustom('msgCustomPanel')">✉️ ENVIAR MENSAJE ESCRITO</button>
   </div>
-  <div style="margin-top:16px; text-align:left;">
-    <b>📖 Sin instalar nada:</b>
-    <div class="paso"><b>Android:</b> Chrome → 3 puntitos → <b>Agregar a pantalla principal</b>.</div>
-    <div class="paso"><b>iPhone:</b> Safari → Compartir → <b>Agregar a pantalla de inicio</b>.</div>
-  </div>
 </div>
 
-<!-- 3. VISITANTE -->
+<!-- VISITANTE -->
 <div class="card" id="vistaTimbre">
   <div style="font-size:56px">🔔</div><h1 id="tituloTimbre">Timbre</h1>
   <p id="textoTimbre">Escribí tu nombre y tocá el timbre.</p>
@@ -142,7 +155,7 @@
   <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. Si el dueño te habla, lo vas a escuchar acá.</p>
 </div>
 
-<!-- 4. DUEÑO POR NTFY -->
+<!-- DUEÑO POR NTFY -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center;"><b id="tituloDueno">🔔 Alguien en la puerta</b><span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span></div>
   <div class="video-box" id="boxDueno" style="display:block; height:420px;"><video id="videoDueno" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
@@ -191,6 +204,8 @@
   function generarPDF() {
     if (!ultimoDueno) { alert('Primero apretá GENERAR LINKS'); return; }
     document.getElementById('pdfTitulo').textContent = 'Timbre de ' + ultimoDueno;
+    document.getElementById('pdfNombrePuerta').textContent = ultimoDueno.toUpperCase();
+    document.getElementById('pdfNombreHeladera').textContent = ultimoDueno.toUpperCase();
     document.getElementById('pdfLinkVisitante').textContent = ultimoLinkV;
     document.getElementById('pdfLinkPanel').textContent = ultimoLinkP;
     document.getElementById('pdfTema').textContent = ultimoCasa;
