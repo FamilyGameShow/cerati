@@ -16,7 +16,7 @@
   button { background: #00f5d4; color: #000; border: 0; padding: 16px; border-radius: 30px; font-weight: 900; font-size: 16px; width: 100%; cursor: pointer; margin-top: 8px; }
   button.sec { background: #222; color: #fff; border: 1px solid #444; }
   button.msg { background: #fff; color: #000; padding: 12px; font-size: 15px; }
-  button.habla { background: #ffcc00; color: #000; padding: 18px; font-size: 18px; }
+  button.habla { background: #25D366; color: #000; padding: 18px; font-size: 18px; }
   button.habla.activo { background: #ff0000; color: #fff; }
   #estado { margin-top: 12px; font-size: 14px; color: #00f5d4; min-height: 20px; }
   .video-box { width: 100%; height: 420px; background: #111; border-radius: 12px; overflow: hidden; margin-top: 14px; display: none; position: relative; }
@@ -35,8 +35,8 @@
 <div class="card" id="vistaCrear" style="display:none;">
   <div style="font-size:48px">🔔</div><h1>Crear Timbre para vender</h1>
   <p>Poné los datos del cliente.</p>
-  <input id="crearDueno" placeholder="Nombre del dueño: Ej: Juan Pérez">
-  <input id="crearCasa" placeholder="Casa: Ej: casa-juan-123">
+  <input id="crearDueno" placeholder="Nombre del dueño: Ej: Guada">
+  <input id="crearCasa" placeholder="Casa: Ej: casa-guada-123">
   <button onclick="crearTimbre()">GENERAR LINKS →</button>
   <div id="crearResultado" style="display:none; text-align:left; margin-top:14px;">
     <b>Link visitante (QR puerta):</b><div class="linkbox" id="linkVisitante"></div><div id="qrVisitante" style="text-align:center"></div>
@@ -46,35 +46,29 @@
   </div>
 </div>
 
-<!-- PANEL DUEÑO - ARREGLADO -->
+<!-- PANEL DUEÑO -->
 <div class="card" id="vistaPanel" style="display:none;">
   <div style="font-size:48px">🏠</div>
   <h1 id="tituloPanel">Panel de tu casa</h1>
   <p id="textoPanel">Dejá esta página abierta. Cuando toquen, suena acá solo.</p>
   <button id="btnActivarPanel" onclick="activarPanel()">🔔 ACTIVAR MI TIMBRE</button>
-  <p id="estadoPanel" class="ayuda">Paso 1: Apretá ACTIVAR. Paso 2: Dejá el celu enchufado y con esta página abierta.</p>
-  <div class="video-box" id="boxPanel" style="display:none; height:420px;"><video id="videoPanel" autoplay playsinline></video><div class="live">● EN VIVO</div></div>
+  <p id="estadoPanel" class="ayuda">Apretá ACTIVAR y dejá el celu enchufado con esta página abierta.</p>
+  <div class="video-box" id="boxPanel" style="display:none; height:420px;"><video id="videoPanel" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
   <p id="nombreVisitantePanel" style="font-size:18px; font-weight:800; margin-top:10px;"></p>
-
-  <!-- HABLAR + MENSAJES -->
+  <p id="debugPanel" class="ayuda"></p>
   <div id="controlesPanel" style="display:none;">
     <button class="habla" id="btnHablar" onpointerdown="empezarHablar()" onpointerup="terminarHablar()" onpointerleave="terminarHablar()">🎤 MANTENER PARA HABLAR</button>
-    <p class="ayuda">Mantené apretado para hablarle. Soltá para cortar. El visitante te escucha en vivo.</p>
     <button class="msg" onclick="mandarMsg('🏃 Ahí voy, esperame')">🏃 Ahí voy, esperame</button>
     <button class="msg" onclick="mandarMsg('🏠 No estoy en casa')">🏠 No estoy en casa</button>
     <button class="msg" onclick="mandarMsg('📦 Dejá el paquete al vecino')">📦 Dejá el paquete al vecino</button>
     <input id="msgCustomPanel" placeholder="Escribí lo que quieras... Ej: dejale el regalo al almacenero">
     <button class="sec" onclick="mandarMsgCustom('msgCustomPanel')">✉️ ENVIAR MENSAJE ESCRITO</button>
   </div>
-
-  <!-- TUTORIAL FÁCIL - SIN NTFY -->
   <div style="margin-top:16px; text-align:left;">
-    <b>📖 Tutorial fácil, sin instalar nada:</b>
-    <div class="paso"><b>1. Android:</b> Abrí este link en Chrome → 3 puntitos arriba → <b>Agregar a pantalla principal</b> → Agregar. Te queda un iconito como una app.</div>
-    <div class="paso"><b>1. iPhone:</b> Abrí este link en Safari → Compartir (cuadradito con flecha) → <b>Agregar a pantalla de inicio</b> → Agregar.</div>
-    <div class="paso"><b>2.</b> Entrá desde ese iconito → Apretá <b>ACTIVAR MI TIMBRE</b> → Apretá <b>Permitir</b> si te pide micrófono.</div>
-    <div class="paso"><b>3.</b> Dejá el celu enchufado, con esa página abierta, volumen alto. Cuando toquen, <b>suena y vibra solo</b>. No tenés que abrir nada más.</div>
-    <div class="paso"><b>⚠️ Importante:</b> No cierres la página ni la pases a segundo plano con otra app arriba. Si la cerrás, no suena. Por eso se deja enchufado como si fuera el timbre de la casa.</div>
+    <b>📖 Sin ntfy, sin instalar nada:</b>
+    <div class="paso"><b>Android:</b> Chrome → 3 puntitos → <b>Agregar a pantalla principal</b>.</div>
+    <div class="paso"><b>iPhone:</b> Safari → Compartir → <b>Agregar a pantalla de inicio</b>.</div>
+    <div class="paso"><b>Después:</b> Entrás desde ese iconito → ACTIVAR → dejalo abierto enchufado, volumen alto.</div>
   </div>
 </div>
 
@@ -93,7 +87,7 @@
 <!-- DUEÑO POR LINK -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center;"><b id="tituloDueno">🔔 Alguien en la puerta</b><span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span></div>
-  <div class="video-box" id="boxDueno" style="display:block; height:420px;"><video id="videoDueno" autoplay playsinline></video><div class="live">● EN VIVO</div></div>
+  <div class="video-box" id="boxDueno" style="display:block; height:420px;"><video id="videoDueno" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
   <p id="ayudaDueno" class="ayuda">Conectando...</p>
   <button class="habla" id="btnHablar2" onpointerdown="empezarHablar()" onpointerup="terminarHablar()" onpointerleave="terminarHablar()">🎤 MANTENER PARA HABLAR</button>
   <button class="msg" onclick="mandarMsg('🏃 Ahí voy, esperame')">🏃 Ahí voy</button>
@@ -136,7 +130,6 @@
 
   if (panelCasa) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaPanel').style.display = 'block'; document.getElementById('tituloPanel').textContent = 'Panel de ' + nombreCasa; }
 
-  // ===== PANEL ARREGLADO - SIN where + orderBy =====
   async function activarPanel() {
     if (panelActivo) return;
     panelActivo = true;
@@ -145,21 +138,21 @@
     try { await navigator.wakeLock.request('screen'); } catch(e) {}
     try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); micTrack = micStream.getAudioTracks()[0]; micTrack.enabled = false; } catch(e) {}
     sonarTimbre();
-    // Escuchar TODOS los timbres y filtrar acá, sin índice
     db.collection('timbre_vivo').onSnapshot(snap => {
       snap.docChanges().forEach(ch => {
         if (ch.type !== 'added') return;
         const d = ch.doc.data();
         if (!d || d.casa !== casaId) return;
-        if (Date.now() - d.creado > 90000) return; // solo timbres de recién
+        if (Date.now() - d.creado > 90000) return;
         if (ch.doc.id === vivoActual) return;
         vivoActual = ch.doc.id;
         document.getElementById('nombreVisitantePanel').textContent = '🔔 ' + (d.nombre || 'Visitante') + ' está en la puerta';
         document.getElementById('boxPanel').style.display = 'block';
         document.getElementById('controlesPanel').style.display = 'block';
+        document.getElementById('debugPanel').textContent = 'Llegó timbre, conectando video...';
         sonarTimbre();
         if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
-        conectarDueno(vivoActual, 'videoPanel');
+        conectarDueno(vivoActual, 'videoPanel', 'debugPanel');
         escucharMensajes(vivoActual);
       });
     });
@@ -178,25 +171,39 @@
     vivoActual = vivo;
     if (nombreDuenoParam) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDuenoParam) + ' en la puerta';
     (async () => { try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); micTrack = micStream.getAudioTracks()[0]; micTrack.enabled = false; } catch(e) {} })();
-    conectarDueno(vivo, 'videoDueno');
+    conectarDueno(vivo, 'videoDueno', 'ayudaDueno');
     escucharMensajes(vivo);
   }
 
-  async function conectarDueno(vivoId, videoId) {
+  // ===== DUEÑO - ARREGLO PANTALLA NEGRA =====
+  async function conectarDueno(vivoId, videoId, debugId) {
     try { if (pc) pc.close(); } catch(e) {}
     const docRef = db.collection('timbre_vivo').doc(vivoId);
     pc = new RTCPeerConnection(ice);
     pc.addTransceiver('video', { direction: 'recvonly' });
-    // Audio: recibe del visitante Y manda cuando hablás
     const audioTrans = pc.addTransceiver('audio', { direction: 'sendrecv' });
-    if (micTrack) { audioTrans.sender.replaceTrack(micTrack); }
+    if (micTrack) { try { audioTrans.sender.replaceTrack(micTrack); } catch(e) {} }
     const videoEl = document.getElementById(videoId);
-    const rs = new MediaStream(); videoEl.srcObject = rs;
+    // CLAVE: muted = true para que Chrome deje hacer play
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+    const debugEl = debugId ? document.getElementById(debugId) : null;
+
     pc.ontrack = e => {
-      // Si es el audio que vos mismo mandás, no lo agregues
       if (e.track === micTrack) return;
-      e.track.enabled = true; rs.addTrack(e.track);
-      if (e.track.kind === 'video') { videoEl.muted = false; videoEl.play().catch(()=>{}); setTimeout(()=>videoEl.play().catch(()=>{}), 500); }
+      if (debugEl) debugEl.textContent = 'Llegó track: ' + e.track.kind;
+      if (e.track.kind === 'video') {
+        // Usar directo el stream que llega, no armar uno a mano
+        videoEl.srcObject = e.streams[0];
+        videoEl.muted = true;
+        videoEl.play().then(()=>{ if(debugEl) debugEl.textContent = 'Video mostrando ✅'; }).catch(()=>{});
+        setTimeout(()=>{ videoEl.play().catch(()=>{}); }, 500);
+        setTimeout(()=>{ videoEl.play().catch(()=>{}); }, 1500);
+      }
+      if (e.track.kind === 'audio') {
+        // El audio del visitante va por el videoEl, ya está en el mismo stream
+        videoEl.play().catch(()=>{});
+      }
     };
     docRef.onSnapshot(async snap => {
       const d = snap.data(); if (!d) return;
@@ -210,29 +217,16 @@
     docRef.collection('callerCandidates').onSnapshot(snap => { snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }); });
   }
 
-  // ===== HABLAR =====
-  function empezarHablar() {
-    if (micTrack) micTrack.enabled = true;
-    document.querySelectorAll('.habla').forEach(b => b.classList.add('activo'));
-  }
-  function terminarHablar() {
-    if (micTrack) micTrack.enabled = false;
-    document.querySelectorAll('.habla').forEach(b => b.classList.remove('activo'));
-  }
-
-  // ===== MENSAJES =====
+  function empezarHablar() { if (micTrack) micTrack.enabled = true; document.querySelectorAll('.habla').forEach(b => b.classList.add('activo')); }
+  function terminarHablar() { if (micTrack) micTrack.enabled = false; document.querySelectorAll('.habla').forEach(b => b.classList.remove('activo')); }
   function mandarMsg(texto) { if (!vivoActual) return; db.collection('timbre_vivo').doc(vivoActual).collection('mensajes').add({ texto, ts: Date.now(), de: 'dueno' }); }
-  function mandarMsgCustom(inputId) {
-    const v = document.getElementById(inputId).value.trim(); if (!v) return;
-    mandarMsg(v); document.getElementById(inputId).value = '';
-  }
+  function mandarMsgCustom(inputId) { const v = document.getElementById(inputId).value.trim(); if (!v) return; mandarMsg(v); document.getElementById(inputId).value = ''; }
   function escucharMensajes(vivoId) {
     db.collection('timbre_vivo').doc(vivoId).collection('mensajes').orderBy('ts', 'desc').limit(1).onSnapshot(snap => {
       snap.forEach(doc => { const b = document.getElementById('bannerMsgVisitante'); if (b) { b.style.display = 'block'; b.textContent = doc.data().texto; } });
     });
   }
 
-  // ===== VISITANTE - AHORA TAMBIÉN RECIBE AUDIO DEL DUEÑO =====
   async function tocar() {
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn'); const estado = document.getElementById('estado');
@@ -252,7 +246,6 @@
       btn.textContent = '🔔 TOCAR DE NUEVO'; btn.disabled = false;
       const docRef = db.collection('timbre_vivo').doc(vivoId);
       pc = new RTCPeerConnection(ice);
-      // El visitante ahora recibe audio del dueño también
       const rsVisitante = new MediaStream();
       const audioVisitante = new Audio(); audioVisitante.autoplay = true;
       pc.ontrack = e => { if (e.track.kind === 'audio') { rsVisitante.addTrack(e.track); audioVisitante.srcObject = rsVisitante; audioVisitante.play().catch(()=>{}); } };
@@ -263,7 +256,6 @@
       docRef.onSnapshot(async snap => { const d = snap.data(); if (d && d.answer && !pc.currentRemoteDescription) { await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); estado.textContent = '¡Listo! Ya te están viendo.'; } });
       docRef.collection('calleeCandidates').onSnapshot(snap => { snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }); });
       escucharMensajes(vivoId);
-      // ntfy queda como respaldo, por si el dueño no dejó el panel abierto
       await fetch('https://ntfy.sh/' + encodeURIComponent(casaId), { method: 'POST', headers: { 'Title': 'Timbre: ' + nombre + ' esta en la puerta' }, body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno }).catch(()=>{});
       estado.textContent = '¡Listo! Ya le avisamos. Quedate acá.';
     } catch(e) { estado.textContent = 'No se pudo: ' + e.message; btn.disabled = false; btn.textContent = '🔔 TOCAR TIMBRE'; }
