@@ -12,7 +12,8 @@
   .card { width: 100%; max-width: 430px; text-align: center; background: #151515; padding: 20px; border-radius: 16px; border: 1px solid #222; }
   h1 { font-size: 24px; margin-bottom: 6px; }
   p { color: #aaa; font-size: 14px; margin-bottom: 12px; line-height: 1.4; }
-  input { padding: 14px; border-radius: 10px; border: 1px solid #333; background: #111; color: #fff; width: 100%; margin: 6px 0; text-align: center; font-size: 16px; outline: none; }
+  input, select { padding: 14px; border-radius: 10px; border: 1px solid #333; background: #111; color: #fff; width: 100%; margin: 6px 0; text-align: center; font-size: 16px; outline: none; }
+  select { text-align: left; }
   button { background: #00f5d4; color: #000; border: 0; padding: 16px; border-radius: 30px; font-weight: 900; font-size: 16px; width: 100%; cursor: pointer; margin-top: 8px; }
   button.sec { background: #222; color: #fff; border: 1px solid #444; }
   button.msg { background: #fff; color: #000; padding: 12px; font-size: 15px; }
@@ -28,36 +29,24 @@
   .paso { background: #111; border: 1px solid #333; padding: 10px; border-radius: 10px; margin: 6px 0; text-align: left; font-size: 13px; line-height: 1.5; }
   .paso b { color: #00f5d4; }
   .qr-box { background: #fff; color: #000; border-radius: 12px; padding: 14px; margin: 10px 0; text-align: center; }
-  .qr-box b { font-size: 16px; }
-  .qr-box p { color: #555; font-size: 12px; margin: 6px 0; }
-
-  /* ===== PDF CON BLOQUES RECORTABLES ===== */
+  .qr-box b { font-size: 16px; } .qr-box p { color: #555; font-size: 12px; margin: 6px 0; }
   #hojaPDF { display: none; background: #fff; color: #000; padding: 20px; max-width: 620px; width: 100%; text-align: left; border-radius: 8px; }
   #hojaPDF h1 { color: #000; font-size: 30px; text-align: center; }
   #hojaPDF h2 { font-size: 18px; margin: 16px 0 8px; border-bottom: 2px solid #00f5d4; padding-bottom: 4px; }
   #hojaPDF p, #hojaPDF li { color: #333; font-size: 14px; line-height: 1.6; }
   #hojaPDF .caja { background: #f2f2f2; padding: 10px; border-radius: 8px; word-break: break-all; font-size: 12px; }
   .corte { border-top: 2px dashed #999; margin: 18px 0 10px; padding-top: 6px; text-align: center; font-size: 12px; color: #888; letter-spacing: 1px; }
-  .bloque-cortar { border: 2px dashed #000; border-radius: 12px; padding: 16px; margin: 10px 0 18px; text-align: center; background: #fff; page-break-inside: avoid; }
+  .bloque-cortar { border: 2px dashed #000; border-radius: 12px; padding: 16px; margin: 10px 0 18px; text-align: center; background: #fff; }
   .bloque-cortar h2 { border: 0 !important; font-size: 22px !important; margin: 0 0 6px !important; }
   .bloque-cortar .sub { font-size: 15px; font-weight: 700; color: #000; margin-bottom: 8px; }
-  .bloque-cortar .qr { margin: 10px 0; }
-  .bloque-cortar .pie { font-size: 12px; color: #666; }
+  .bloque-cortar .qr { margin: 10px 0; } .bloque-cortar .pie { font-size: 12px; color: #666; }
   .bloque-verde { border-color: #00b894; background: #eafff8; }
   .bloque-info { border: 1px solid #ddd; border-radius: 12px; padding: 14px; margin: 10px 0; }
-  @media print {
-    body { background: #fff; display: block; padding: 0; }
-    body * { visibility: hidden; }
-    #hojaPDF, #hojaPDF * { visibility: visible; }
-    #hojaPDF { display: block !important; position: absolute; top: 0; left: 0; max-width: 100%; }
-    .no-print { display: none !important; }
-    .bloque-cortar { break-inside: avoid; }
-  }
+  @media print { body { background: #fff; display: block; padding: 0; } body * { visibility: hidden; } #hojaPDF, #hojaPDF * { visibility: visible; } #hojaPDF { display: block !important; position: absolute; top: 0; left: 0; max-width: 100%; } .no-print { display: none !important; } }
 </style>
 </head>
 <body>
 
-<!-- CREAR -->
 <div class="card" id="vistaCrear" style="display:none;">
   <div style="font-size:48px">🔔</div><h1>Crear Timbre para vender</h1>
   <p>Esta es tu página principal. Poné los datos del cliente y te genera sus 2 QR + su PDF recortable.</p>
@@ -66,22 +55,18 @@
   <button onclick="crearTimbre()">GENERAR LINKS →</button>
   <div id="crearResultado" style="display:none; text-align:left; margin-top:14px;">
     <div class="qr-box"><b>🔔 QR 1 - PARA PEGAR EN LA PUERTA</b><p>Este lo escanea el visitante</p><div id="qrVisitante" style="text-align:center"></div><div class="linkbox" id="linkVisitante" style="background:#f2f2f2; color:#000;"></div></div>
-    <div class="qr-box" style="background:#e8fff8; border:2px solid #00f5d4;"><b>🏠 QR 2 - PARA EL DUEÑO, QUE LE SUENE EN LA CASA</b><p>Este lo escanea el dueño una sola vez</p><div id="qrPanel" style="text-align:center"></div><div class="linkbox" id="linkPanel" style="background:#fff; color:#000;"></div></div>
+    <div class="qr-box" style="background:#e8fff8; border:2px solid #00f5d4;"><b>🏠 QR 2 - PARA EL DUEÑO</b><p>Este lo escanea el dueño una sola vez</p><div id="qrPanel" style="text-align:center"></div><div class="linkbox" id="linkPanel" style="background:#fff; color:#000;"></div></div>
     <button class="sec" onclick="copiar('linkVisitante')">Copiar link visitante</button>
     <button class="sec" onclick="copiar('linkPanel')">Copiar link panel</button>
     <button style="background:#ffcc00;" onclick="generarPDF()">📄 GENERAR PDF PARA EL CLIENTE</button>
-    <p class="ayuda">El PDF sale con los bloques para recortar y pegar: puerta + heladera.</p>
   </div>
 </div>
 
-<!-- HOJA PDF RECORTABLE -->
 <div id="hojaPDF">
   <h1>🔔 Timbre Inteligente</h1>
   <p style="text-align:center; font-size:20px; font-weight:800;" id="pdfTitulo">Timbre de Guada</p>
-  <p style="text-align:center;">¡Gracias por tu compra! Acá tenés todo. Cortá por la línea punteada y pegá cada cartelito donde va.</p>
-
+  <p style="text-align:center;">¡Gracias por tu compra! Cortá por la línea punteada y pegá cada cartelito donde va.</p>
   <div class="corte">✂️ - - - - - - - - - - - - - - - - - - - - - - - - CORTAR POR ACÁ - - - - - - - - - - - - - - - - - - - - - - - - ✂️</div>
-  <!-- BLOQUE 1: PUERTA -->
   <div class="bloque-cortar">
     <h2>🔔 TIMBRE DE <span id="pdfNombrePuerta">GUADA</span></h2>
     <div class="sub">TOQUE EL TIMBRE ESCANEANDO EL QR</div>
@@ -89,9 +74,7 @@
     <div class="qr" id="pdfQR"></div>
     <div class="pie">Si no anda el QR, entrá a:<br><span id="pdfLinkVisitante"></span></div>
   </div>
-
   <div class="corte">✂️ - - - - - - - - - - - - - - - - - - - - - - - - CORTAR POR ACÁ - - - - - - - - - - - - - - - - - - - - - - - - ✂️</div>
-  <!-- BLOQUE 2: HELADERA / PANEL -->
   <div class="bloque-cortar bloque-verde">
     <h2>🏠 TIMBRE DE <span id="pdfNombreHeladera">GUADA</span> - PARA LA FAMILIA</h2>
     <div class="sub">ESCANEÁ ESTE QR PARA QUE TE SUENE EN TU CELU</div>
@@ -99,37 +82,52 @@
     <div class="qr" id="pdfQRPanel"></div>
     <div class="pie">Link panel:<br><span id="pdfLinkPanel"></span></div>
   </div>
-
-  <!-- RESTO: NO SE RECORTA, SE GUARDA -->
   <div class="bloque-info">
     <h2>Gracias por su compra</h2>
-    <p>Este timbre es tuyo, con tu nombre y tus links. Guardá este papel, no lo pegues. Los 2 cartelitos de arriba son los que se pegan.</p>
-    <h2>Para que suene aunque esté bloqueado - MUY IMPORTANTE</h2>
+    <p>Guardá este papel, no lo pegues. Los 2 cartelitos de arriba son los que se pegan.</p>
+    <h2>🎵 Tu ringtone</h2>
+    <p>En tu panel podés elegir tu timbre: Clásico, Campana, Rock, o subir tu MP3 favorito (por ej. un tema de AC/DC que tengas). Cuando toquen, suena con ese tono.</p>
+    <p><b>Ojo:</b> Spotify y YouTube no dejan usar su música directo como timbre. Por eso se sube el MP3. Bajás 10 segundos del tema que te guste, lo subís en el panel y listo.</p>
+    <h2>Para que suene aunque esté bloqueado</h2>
     <ol>
       <li>Instalá <b>ntfy</b> desde Play Store / App Store (gratis).</li>
       <li>Abrila → botón <b>+</b> → escribí tu tema: <b id="pdfTema"></b> → Suscribirse.</li>
       <li>En Ajustes de ntfy poné sonido al máximo y vibración prendida.</li>
-      <li>Listo. Cuando toquen, tu celu suena aunque esté bloqueado. Tocás la notificación y ves el video.</li>
+      <li>Listo. Cuando toquen, tu celu suena aunque esté bloqueado.</li>
     </ol>
     <h2>Cómo hablarle al visitante</h2>
     <ul>
-      <li><b>Botones rápidos:</b> "Ahí voy", "No estoy en casa", "Dejá el paquete al vecino".</li>
-      <li><b>Escribir:</b> Escribí lo que quieras, ej: "Dejale el regalo al almacenero de la esquina" → Enviar.</li>
-      <li><b>Hablar en vivo:</b> Mantené apretado <b>🎤 MANTENER PARA HABLAR</b>, hablá, soltá para cortar.</li>
+      <li><b>Botones:</b> "Ahí voy", "No estoy en casa", "Dejá el paquete al vecino".</li>
+      <li><b>Escribir:</b> Ej: "Dejale el regalo al almacenero de la esquina" → Enviar.</li>
+      <li><b>Hablar:</b> Mantené apretado <b>🎤 MANTENER PARA HABLAR</b>.</li>
     </ul>
-    <h2>Ayuda</h2>
-    <p>Si no suena: revisá que ntfy esté suscripto a tu tema y con sonido. Si no se ve video: recargá la página y permití cámara / micrófono.</p>
     <p style="text-align:center; margin-top:16px; font-size:12px; color:#888;">Timbre Inteligente - Vendido por Seba - La Plata</p>
   </div>
   <div class="no-print" style="text-align:center; margin-top:16px;"><button onclick="window.print()" style="width:auto; padding:12px 24px;">🖨️ IMPRIMIR / GUARDAR COMO PDF</button> <button onclick="cerrarPDF()" class="sec" style="width:auto; padding:12px 24px;">Volver</button></div>
 </div>
 
-<!-- PANEL -->
 <div class="card" id="vistaPanel" style="display:none;">
   <div style="font-size:48px">🏠</div><h1 id="tituloPanel">Panel de tu casa</h1>
   <p>Dejá esta página abierta. Cuando toquen, suena acá solo.</p>
   <button id="btnActivarPanel" onclick="activarPanel()">🔔 ACTIVAR MI TIMBRE</button>
   <p id="estadoPanel" class="ayuda">Apretá ACTIVAR y dejá el celu enchufado con esta página abierta.</p>
+
+  <!-- RINGTONE -->
+  <div style="background:#111; border:1px solid #333; border-radius:12px; padding:12px; margin-top:12px; text-align:left;">
+    <b>🎵 ELEGÍ TU TIMBRE (RINGTONE)</b>
+    <select id="ringtoneSelect" onchange="cambiarRingtone()">
+      <option value="clasico">🔔 Clásico - Ding Dong</option>
+      <option value="campana">🔔 Campana fuerte</option>
+      <option value="rock">🎸 Rock - Riff (sin copyright)</option>
+      <option value="alarma">🚨 Alarma - Fuerte</option>
+      <option value="custom">🎵 Mi canción - La que subí abajo</option>
+    </select>
+    <p class="ayuda" style="margin:6px 0;">Spotify / YouTube no dejan usar su música directo. Subí tu MP3:</p>
+    <input type="file" id="inputMP3" accept="audio/*" onchange="subirMP3(event)" style="padding:8px; font-size:13px;">
+    <p class="ayuda" id="mp3Estado">Todavía no subiste ninguna canción. Elegí un MP3 de 10 segundos, ej. AC/DC.</p>
+    <button class="sec" onclick="probarRingtone()">▶️ PROBAR CÓMO SUENA MI TIMBRE</button>
+  </div>
+
   <div class="video-box" id="boxPanel" style="display:none; height:420px;"><video id="videoPanel" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
   <p id="nombreVisitantePanel" style="font-size:18px; font-weight:800; margin-top:10px;"></p>
   <p id="debugPanel" class="ayuda"></p>
@@ -143,7 +141,6 @@
   </div>
 </div>
 
-<!-- VISITANTE -->
 <div class="card" id="vistaTimbre">
   <div style="font-size:56px">🔔</div><h1 id="tituloTimbre">Timbre</h1>
   <p id="textoTimbre">Escribí tu nombre y tocá el timbre.</p>
@@ -155,7 +152,6 @@
   <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. Si el dueño te habla, lo vas a escuchar acá.</p>
 </div>
 
-<!-- DUEÑO POR NTFY -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center;"><b id="tituloDueno">🔔 Alguien en la puerta</b><span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span></div>
   <div class="video-box" id="boxDueno" style="display:block; height:420px;"><video id="videoDueno" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
@@ -185,6 +181,9 @@
   document.getElementById('tituloTimbre').textContent = 'Timbre de ' + nombreCasa;
   let pc = null, localStream = null, vivoActual = null, audioCtx = null, micStream = null, micTrack = null, panelActivo = false;
   let ultimoDueno = '', ultimoCasa = '', ultimoLinkV = '', ultimoLinkP = '';
+  let ringtoneActual = localStorage.getItem('ringtone_' + casaId) || 'clasico';
+  let customAudioURL = localStorage.getItem('customAudio_' + casaId) || null;
+
   const sinParametros = !crear && !panelCasa && !vivo && !casaParam;
   if (crear || sinParametros) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
   function crearTimbre() {
@@ -216,6 +215,53 @@
     window.scrollTo(0,0);
   }
   function cerrarPDF() { document.getElementById('hojaPDF').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
+
+  // ===== RINGTONE =====
+  function cambiarRingtone() {
+    ringtoneActual = document.getElementById('ringtoneSelect').value;
+    localStorage.setItem('ringtone_' + casaId, ringtoneActual);
+  }
+  function subirMP3(e) {
+    const f = e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      customAudioURL = reader.result;
+      try { localStorage.setItem('customAudio_' + casaId, customAudioURL); } catch(err) { alert('El MP3 es muy grande, usá uno de 10 segundos, cortado.'); return; }
+      document.getElementById('mp3Estado').textContent = '✅ Subido: ' + f.name + ' - Elegí "Mi canción" arriba y probalo.';
+      document.getElementById('ringtoneSelect').value = 'custom';
+      ringtoneActual = 'custom';
+      localStorage.setItem('ringtone_' + casaId, 'custom');
+    };
+    reader.readAsDataURL(f);
+  }
+  function probarRingtone() { sonarTimbre(); }
+  function sonarTimbre() {
+    // Si eligió su MP3, suena ese
+    if (ringtoneActual === 'custom' && customAudioURL) {
+      const a = new Audio(customAudioURL); a.play().catch(()=>{});
+      return;
+    }
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume();
+      if (ringtoneActual === 'clasico') {
+        [0, 0.8].forEach(t => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 880; o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.6); });
+      } else if (ringtoneActual === 'campana') {
+        [0, 0.4, 0.8, 1.2].forEach(t => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 1200; o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.35); });
+      } else if (ringtoneActual === 'rock') {
+        // Riff estilo rock, sin copyright, con oscilador cuadrado
+        const notas = [220, 220, 277, 220, 330, 294];
+        notas.forEach((f, i) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = 'square'; o.connect(g); g.connect(audioCtx.destination); o.frequency.value = f; o.start(audioCtx.currentTime + i*0.18); o.stop(audioCtx.currentTime + i*0.18 + 0.16); });
+      } else if (ringtoneActual === 'alarma') {
+        [0, 0.3, 0.6, 0.9, 1.2].forEach(t => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 1000; o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.2); });
+      } else {
+        [0, 0.7, 1.4].forEach(t => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 880; o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.5); });
+      }
+    } catch(e) {}
+  }
+  // Al abrir el panel, dejar seleccionado el que ya tenía
+  setTimeout(() => { const s = document.getElementById('ringtoneSelect'); if (s) s.value = ringtoneActual; if (customAudioURL) document.getElementById('mp3Estado').textContent = '✅ Ya tenés una canción guardada. Elegí "Mi canción" para usarla.'; }, 500);
+
   if (panelCasa) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaPanel').style.display = 'block'; document.getElementById('tituloPanel').textContent = 'Panel de ' + nombreCasa; }
   async function activarPanel() {
     if (panelActivo) return; panelActivo = true;
@@ -242,7 +288,6 @@
       });
     });
   }
-  function sonarTimbre() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); [0, 0.7, 1.4].forEach(t => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 880; o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.5); }); } catch(e) {} }
   if (vivo) {
     document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaDueno').style.display = 'block'; vivoActual = vivo;
     if (nombreDuenoParam) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDuenoParam) + ' en la puerta';
