@@ -31,10 +31,11 @@
 </head>
 <body>
 
-<!-- CREAR -->
+<!-- 1. CREAR - ESTA ES LA PRINCIPAL AHORA -->
 <div class="card" id="vistaCrear" style="display:none;">
-  <div style="font-size:48px">🔔</div><h1>Crear Timbre para vender</h1>
-  <p>Poné los datos del cliente.</p>
+  <div style="font-size:48px">🔔</div>
+  <h1>Crear Timbre para vender</h1>
+  <p>Esta es tu página principal. Poné los datos del cliente y te genera su timbre.</p>
   <input id="crearDueno" placeholder="Nombre del dueño: Ej: Guada">
   <input id="crearCasa" placeholder="Casa: Ej: casa-guada-123">
   <button onclick="crearTimbre()">GENERAR LINKS →</button>
@@ -44,9 +45,11 @@
     <button class="sec" onclick="copiar('linkVisitante')">Copiar link visitante</button>
     <button class="sec" onclick="copiar('linkPanel')">Copiar link panel</button>
   </div>
+  <hr style="margin:16px 0; border-color:#333;">
+  <p style="color:#888; font-size:12px;">Para probar tu timbre: timbre.html?casa=casa-seba-2688&dueno=Seba</p>
 </div>
 
-<!-- PANEL DUEÑO -->
+<!-- 2. PANEL DUEÑO - SIN NTFY -->
 <div class="card" id="vistaPanel" style="display:none;">
   <div style="font-size:48px">🏠</div>
   <h1 id="tituloPanel">Panel de tu casa</h1>
@@ -72,7 +75,7 @@
   </div>
 </div>
 
-<!-- VISITANTE -->
+<!-- 3. VISITANTE -->
 <div class="card" id="vistaTimbre">
   <div style="font-size:56px">🔔</div><h1 id="tituloTimbre">Timbre</h1>
   <p id="textoTimbre">Escribí tu nombre y tocá el timbre.</p>
@@ -84,7 +87,7 @@
   <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. Si el dueño te habla, lo vas a escuchar acá.</p>
 </div>
 
-<!-- DUEÑO POR LINK -->
+<!-- 4. DUEÑO POR LINK NTFY -->
 <div class="card" id="vistaDueno" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center;"><b id="tituloDueno">🔔 Alguien en la puerta</b><span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span></div>
   <div class="video-box" id="boxDueno" style="display:block; height:420px;"><video id="videoDueno" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
@@ -114,7 +117,13 @@
   document.getElementById('tituloTimbre').textContent = 'Timbre de ' + nombreCasa;
   let pc = null, localStream = null, vivoActual = null, audioCtx = null, micStream = null, micTrack = null, panelActivo = false;
 
-  if (crear) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
+  // PRINCIPAL = CREAR si no tiene parámetros
+  const sinParametros = !crear && !panelCasa && !vivo && !casaParam;
+  if (crear || sinParametros) {
+    document.getElementById('vistaTimbre').style.display = 'none';
+    document.getElementById('vistaCrear').style.display = 'block';
+  }
+
   function crearTimbre() {
     const dueno = document.getElementById('crearDueno').value.trim() || 'Cliente';
     const casa = document.getElementById('crearCasa').value.trim().toLowerCase().replace(/\s+/g, '-') || 'casa-' + Math.floor(Math.random()*9000);
@@ -175,7 +184,6 @@
     escucharMensajes(vivo);
   }
 
-  // ===== DUEÑO - ARREGLO PANTALLA NEGRA =====
   async function conectarDueno(vivoId, videoId, debugId) {
     try { if (pc) pc.close(); } catch(e) {}
     const docRef = db.collection('timbre_vivo').doc(vivoId);
@@ -184,26 +192,20 @@
     const audioTrans = pc.addTransceiver('audio', { direction: 'sendrecv' });
     if (micTrack) { try { audioTrans.sender.replaceTrack(micTrack); } catch(e) {} }
     const videoEl = document.getElementById(videoId);
-    // CLAVE: muted = true para que Chrome deje hacer play
     videoEl.muted = true;
     videoEl.playsInline = true;
     const debugEl = debugId ? document.getElementById(debugId) : null;
-
     pc.ontrack = e => {
       if (e.track === micTrack) return;
       if (debugEl) debugEl.textContent = 'Llegó track: ' + e.track.kind;
       if (e.track.kind === 'video') {
-        // Usar directo el stream que llega, no armar uno a mano
         videoEl.srcObject = e.streams[0];
         videoEl.muted = true;
         videoEl.play().then(()=>{ if(debugEl) debugEl.textContent = 'Video mostrando ✅'; }).catch(()=>{});
         setTimeout(()=>{ videoEl.play().catch(()=>{}); }, 500);
         setTimeout(()=>{ videoEl.play().catch(()=>{}); }, 1500);
       }
-      if (e.track.kind === 'audio') {
-        // El audio del visitante va por el videoEl, ya está en el mismo stream
-        videoEl.play().catch(()=>{});
-      }
+      if (e.track.kind === 'audio') { videoEl.play().catch(()=>{}); }
     };
     docRef.onSnapshot(async snap => {
       const d = snap.data(); if (!d) return;
