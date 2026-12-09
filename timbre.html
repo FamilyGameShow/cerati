@@ -206,7 +206,7 @@
   const sinParametros = !crear && !panelCasa && !vivo && !casaParam && !zonaParam;
   if (crear || sinParametros) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
 
-  // ===== GEOLOCALIZACION + PLACA - VERSION ARREGLADA =====
+  // ===== GEOLOCALIZACION + PLACA SIN WEB =====
   const WHATSAPP_NUM = "5492215983871";
   function calcDist(lat1,lon1,lat2,lon2){
     const R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
@@ -240,14 +240,16 @@
     const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=900x900&margin=10&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(linkTocarPlaca);
     try{ const qr = await cargarImagen(qrUrl); x.fillStyle='#fff'; x.fillRect(446,620,880,880); x.drawImage(qr,446,620,880,880); }catch(e){ alert('No se pudo cargar el QR. Revisá internet y probá de nuevo.'); return; }
     x.fillStyle='#fff'; x.font='bold 52px Arial'; x.fillText('ESCANEÁ PARA TOCAR', W/2, 1630); x.fillText('TIMBRE', W/2, 1695);
+    x.font='bold 46px Arial'; x.fillText('ESCANEÁ CON LA CÁMARA', W/2, 1830); x.fillText('DE TU CELULAR', W/2, 1890);
     const linkVenta = 'https://wa.me/'+WHATSAPP_NUM+'?text=' + encodeURIComponent('Hola! Vi ME SUENA y quiero uno para mi casa');
     const qr2Url = 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=5&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(linkVenta);
     const qr2 = await cargarImagen(qr2Url);
-    x.fillStyle='#fff'; x.font='bold 38px Arial'; x.fillText('¿QUERÉS ME SUENA PARA TU CASA?', W/2, 1870);
-    x.font='34px Arial'; x.fillText('Escaneá y pedí el tuyo, www.mesuena.com', W/2, 1920);
-    x.fillStyle='#fff'; x.fillRect(736, 1980, 300, 300); x.drawImage(qr2, 736, 1980, 300, 300);
+    x.textAlign='left';
+    x.fillStyle='#00E5A0'; x.font='bold 38px Arial'; x.fillText('¿QUERÉS ME SUENA PARA TU CASA?', 180, 2100);
+    x.fillStyle='#fff'; x.font='bold 36px Arial'; x.fillText('Escaneá y pedí el tuyo', 180, 2160);
+    x.fillStyle='#fff'; x.fillRect(1380, 2000, 260, 260); x.drawImage(qr2, 1380, 2000, 260, 260);
     const a=document.createElement('a'); a.download='placa-'+casaPlaca+'-15x22cm.png'; a.href=c.toDataURL('image/png'); a.click();
-    alert('✅ Placa descargada! Ahora el QR chiquito queda adentro, con margen, no se corta más.');
+    alert('✅ Placa descargada! Sin web, con QR reales, lista para imprimir 15x22.');
   }
   async function revisarUbicacionGuardada(){
     try{
