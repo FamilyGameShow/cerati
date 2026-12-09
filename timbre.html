@@ -206,7 +206,7 @@
   const sinParametros = !crear && !panelCasa && !vivo && !casaParam && !zonaParam;
   if (crear || sinParametros) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
 
-  // ===== NUEVO: GEOLOCALIZACION + PLACA =====
+  // ===== GEOLOCALIZACION + PLACA - VERSION ARREGLADA =====
   const WHATSAPP_NUM = "5492215983871";
   function calcDist(lat1,lon1,lat2,lon2){
     const R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
@@ -224,7 +224,6 @@
   }
   function cargarImagen(url){ return new Promise((res,rej)=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=rej; i.src=url; }); }
   async function generarPlacaParaImprimir(){
-    // Si viene de Crear, usa ultimoDueno / ultimoCasa, si viene de Panel usa casaId / nombreCasa
     const nombrePlaca = ultimoDueno || nombreCasa;
     const casaPlaca = ultimoCasa || casaId;
     const linkTocarPlaca = ultimoLinkV || (location.origin + location.pathname + '?casa=' + encodeURIComponent(casaPlaca) + '&dueno=' + encodeURIComponent(nombrePlaca));
@@ -232,25 +231,24 @@
     const W=1772, H=2598;
     const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
     x.fillStyle='#000'; x.fillRect(0,0,W,H);
-    x.strokeStyle='#00E5A0'; x.lineWidth=28; x.strokeRect(25,25,W-50,H-50);
-    x.shadowColor='#00E5A0'; x.shadowBlur=40; x.strokeRect(25,25,W-50,H-50); x.shadowBlur=0;
+    x.strokeStyle='#00E5A0'; x.lineWidth=22; x.strokeRect(35,35,W-70,H-70);
+    x.shadowColor='#00E5A0'; x.shadowBlur=30; x.strokeRect(35,35,W-70,H-70); x.shadowBlur=0;
     x.textAlign='center';
-    x.fillStyle='#00E5A0'; x.font='bold 190px Arial'; x.fillText('ME SUENA', W/2, 420);
-    x.fillStyle='#FFD600'; x.font='bold 68px Arial'; x.fillText('TIMBRE DIGITAL', W/2, 520);
-    x.fillStyle='#fff'; x.font='bold 58px Arial'; x.fillText('TIMBRE DE ' + String(nombrePlaca).toUpperCase(), W/2, 620);
+    x.fillStyle='#00E5A0'; x.font='bold 165px Arial'; x.fillText('ME SUENA', W/2, 360);
+    x.fillStyle='#FFD600'; x.font='bold 60px Arial'; x.fillText('TIMBRE DIGITAL', W/2, 450);
+    x.fillStyle='#fff'; x.font='bold 52px Arial'; x.fillText('TIMBRE DE ' + String(nombrePlaca).toUpperCase(), W/2, 540);
     const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=900x900&margin=10&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(linkTocarPlaca);
-    try{ const qr = await cargarImagen(qrUrl); x.fillStyle='#fff'; x.fillRect(386,700,1000,1000); x.drawImage(qr,386,700,1000,1000); }catch(e){ alert('No se pudo cargar el QR. Revisá internet y probá de nuevo.'); return; }
-    x.fillStyle='#fff'; x.font='bold 55px Arial'; x.fillText('ESCANEÁ PARA TOCAR', W/2, 1830); x.fillText('TIMBRE', W/2, 1900);
+    try{ const qr = await cargarImagen(qrUrl); x.fillStyle='#fff'; x.fillRect(446,620,880,880); x.drawImage(qr,446,620,880,880); }catch(e){ alert('No se pudo cargar el QR. Revisá internet y probá de nuevo.'); return; }
+    x.fillStyle='#fff'; x.font='bold 52px Arial'; x.fillText('ESCANEÁ PARA TOCAR', W/2, 1630); x.fillText('TIMBRE', W/2, 1695);
     const linkVenta = 'https://wa.me/'+WHATSAPP_NUM+'?text=' + encodeURIComponent('Hola! Vi ME SUENA y quiero uno para mi casa');
     const qr2Url = 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=5&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(linkVenta);
     const qr2 = await cargarImagen(qr2Url);
-    x.fillStyle='#fff'; x.font='bold 42px Arial'; x.fillText('¿QUERÉS ME SUENA PARA TU CASA?', W/2, 2080);
-    x.font='38px Arial'; x.fillText('Escaneá y pedí el tuyo, www.mesuena.com', W/2, 2130);
-    x.fillStyle='#fff'; x.fillRect(686, 2200, 400, 400); x.drawImage(qr2, 686, 2200, 400, 400);
+    x.fillStyle='#fff'; x.font='bold 38px Arial'; x.fillText('¿QUERÉS ME SUENA PARA TU CASA?', W/2, 1870);
+    x.font='34px Arial'; x.fillText('Escaneá y pedí el tuyo, www.mesuena.com', W/2, 1920);
+    x.fillStyle='#fff'; x.fillRect(736, 1980, 300, 300); x.drawImage(qr2, 736, 1980, 300, 300);
     const a=document.createElement('a'); a.download='placa-'+casaPlaca+'-15x22cm.png'; a.href=c.toDataURL('image/png'); a.click();
-    alert('✅ Placa descargada! Imprimila en láser color, papel adhesivo, 15cm x 22cm, y pegala en acrílico / plástico con 4 tornillos.');
+    alert('✅ Placa descargada! Ahora el QR chiquito queda adentro, con margen, no se corta más.');
   }
-  // Al abrir el panel, mostrar si ya tiene ubicación guardada
   async function revisarUbicacionGuardada(){
     try{
       const doc = await db.collection('timbre_config').doc(casaId).get();
@@ -260,7 +258,7 @@
   }
   if(panelCasa) setTimeout(revisarUbicacionGuardada, 500);
 
-  // ===== ZONAS - CREAR + ACTIVAR CON QR AUTOMATICO =====
+  // ===== ZONAS =====
   async function crearZona() {
     const tipo = document.getElementById('crearTipo').value;
     const nombre = document.getElementById('crearZonaNombre').value.trim() || 'Mi Zona';
@@ -292,7 +290,6 @@
     let html = '<p style="color:#fff; font-weight:800; margin-top:10px;">Unidades de ' + data.nombre + ' - Tocá ACTIVAR cuando te paguen, te genera el QR solo:</p>';
     data.unidades.forEach((u, idx) => {
       const linkPanel = base + '?panel=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
-      const linkTocar = base + '?casa=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
       html += '<div style="background:#111; border:1px solid #333; border-radius:10px; padding:10px; margin:6px 0; font-size:13px; color:#fff;">'
                 + '<b>' + u.nombre + '</b> - ' + (u.activo ? '✅ ACTIVO' : '🔒 BLOQUEADO')
                 + '<br><button class="sec" style="padding:10px; font-size:13px;" onclick="activarUnidad(\''+zonaId+'\','+idx+',\''+contenedorId+'\')">✅ ACTIVAR Y GENERAR QR HELADERA</button>'
@@ -329,7 +326,6 @@
     div.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function copiarLinkPanel(encoded) { const t = decodeURIComponent(encoded); navigator.clipboard.writeText(t).then(()=>alert('Copiado! Ahora pegalo en WhatsApp.')); }
-
   if (zonaParam) {
     document.getElementById('vistaTimbre').style.display = 'none';
     document.getElementById('vistaZona').style.display = 'block';
@@ -450,7 +446,6 @@
   function mandarMsgCustom(inputId) { const v = document.getElementById(inputId).value.trim(); if (!v) return; mandarMsg(v); document.getElementById(inputId).value = ''; }
   function escucharMensajes(vivoId) { db.collection('timbre_vivo').doc(vivoId).collection('mensajes').orderBy('ts', 'desc').limit(1).onSnapshot(snap => { snap.forEach(doc => { const b = document.getElementById('bannerMsgVisitante'); if (b) { b.style.display = 'block'; b.textContent = doc.data().texto; } }); }); }
   async function tocar() {
-    // ===== NUEVO: CONTROL DE GEOLOCALIZACION ANTES DE TOCAR =====
     try{
       const cfg = await db.collection('timbre_config').doc(casaId).get();
       if(cfg.exists && cfg.data().lat){
@@ -460,7 +455,6 @@
         if(d > 80){ document.getElementById('estado').textContent = 'Estás a ' + Math.round(d) + 'm de la puerta. Acercate para tocar.'; alert('Tenés que estar en la puerta para tocar. Estás a ' + Math.round(d) + ' metros. Acercate y probá de nuevo.'); return; }
       }
     }catch(e){ document.getElementById('estado').textContent = 'No pudimos verificar tu ubicación. Activá el GPS y probá de nuevo.'; return; }
-    // ===== FIN GEOLOCALIZACION - SIGUE TU CODIGO ORIGINAL =====
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn'); const estado = document.getElementById('estado');
     const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000); vivoActual = vivoId;
