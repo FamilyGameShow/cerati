@@ -83,6 +83,8 @@
     <div class="qr-box"><b>🔔 QR PUERTA</b><div id="qrVisitante" style="text-align:center"></div><div class="linkbox" id="linkVisitante" style="background:#f2f2f2; color:#000;"></div></div>
     <div class="qr-box" style="background:#e8fff8; border:2px solid #00f5d4;"><b>🏠 QR DUEÑO</b><div id="qrPanel" style="text-align:center"></div><div class="linkbox" id="linkPanel" style="background:#fff; color:#000;"></div></div>
     <button style="background:#ffcc00;" onclick="generarPDF()">📄 GENERAR PDF PARA EL CLIENTE</button>
+    <button style="background:#00f5d4;" onclick="generarPlacaParaImprimir()">🖨️ GENERAR PLACA 15x22 CON QR REALES</button>
+    <p class="ayuda" style="text-align:center;">Te baja el PNG en medida real, listo para imprimir en láser color en papel adhesivo y pegar en acrílico / plástico con 4 tornillos.</p>
   </div>
   <div id="buscarZonaBox" style="margin-top:16px; border-top:1px solid #333; padding-top:12px;">
     <p style="color:#fff; font-weight:800;">¿Ya tenés un barrio creado y te pagó uno?</p>
@@ -138,6 +140,14 @@
   <p>Dejá esta página abierta. Cuando toquen, suena acá solo.</p>
   <button id="btnActivarPanel" onclick="activarPanel()">🔔 ACTIVAR MI TIMBRE</button>
   <p id="estadoPanel" class="ayuda">Apretá ACTIVAR y dejá el celu enchufado con esta página abierta.</p>
+  <div style="background:#111; border:1px dashed #00f5d4; border-radius:12px; padding:14px; margin-top:12px; text-align:left;">
+    <b style="color:#fff;">📍 UBICACIÓN DE TU PUERTA</b>
+    <p class="ayuda" id="estadoUbi">Si no guardás ubicación, el timbre anda igual sin control de distancia.</p>
+    <button onclick="guardarUbicacionPuerta()" style="background:#ffcc00;">📍 ESTOY EN MI PUERTA - GUARDAR UBICACIÓN</button>
+    <p class="ayuda">Parate en la puerta de tu casa y tocá el botón. Se guarda una sola vez. Después solo pueden tocar los que están a menos de 80m.</p>
+    <button class="sec" onclick="generarPlacaParaImprimir()">🖨️ GENERAR PLACA 15x22 CON QR REALES</button>
+    <p class="ayuda">Te baja el PNG en medida real, listo para imprimir en láser color en papel adhesivo.</p>
+  </div>
   <div class="video-box" id="boxPanel" style="display:none; height:420px;"><video id="videoPanel" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
   <p id="nombreVisitantePanel" style="font-size:18px; font-weight:800; margin-top:10px;"></p>
   <p id="debugPanel" class="ayuda"></p>
@@ -196,6 +206,60 @@
   const sinParametros = !crear && !panelCasa && !vivo && !casaParam && !zonaParam;
   if (crear || sinParametros) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
 
+  // ===== NUEVO: GEOLOCALIZACION + PLACA =====
+  const WHATSAPP_NUM = "5492215983871";
+  function calcDist(lat1,lon1,lat2,lon2){
+    const R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+    const a=Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  }
+  async function guardarUbicacionPuerta(){
+    const el = document.getElementById('estadoUbi');
+    if(el) el.textContent = 'Pidiendo ubicación... quedate en la puerta...';
+    navigator.geolocation.getCurrentPosition(async (pos)=>{
+      await db.collection('timbre_config').doc(casaId).set({ lat: pos.coords.latitude, lng: pos.coords.longitude, nombre: nombreCasa, actualizado: Date.now() }, {merge:true});
+      if(el) el.textContent = '✅ Ubicación guardada! Ahora solo se puede tocar estando en tu puerta (80m).';
+      alert('Listo! Ubicación de tu puerta guardada. Ahora solo tocan los que están en la puerta.');
+    }, ()=> alert('No pudimos tomar tu ubicación. Activá el GPS y probá de nuevo en la puerta.'), {enableHighAccuracy:true, timeout:10000});
+  }
+  function cargarImagen(url){ return new Promise((res,rej)=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=rej; i.src=url; }); }
+  async function generarPlacaParaImprimir(){
+    // Si viene de Crear, usa ultimoDueno / ultimoCasa, si viene de Panel usa casaId / nombreCasa
+    const nombrePlaca = ultimoDueno || nombreCasa;
+    const casaPlaca = ultimoCasa || casaId;
+    const linkTocarPlaca = ultimoLinkV || (location.origin + location.pathname + '?casa=' + encodeURIComponent(casaPlaca) + '&dueno=' + encodeURIComponent(nombrePlaca));
+    alert('Generando placa de ' + nombrePlaca + '... esperá 5 segundos...');
+    const W=1772, H=2598;
+    const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+    x.fillStyle='#000'; x.fillRect(0,0,W,H);
+    x.strokeStyle='#00E5A0'; x.lineWidth=28; x.strokeRect(25,25,W-50,H-50);
+    x.shadowColor='#00E5A0'; x.shadowBlur=40; x.strokeRect(25,25,W-50,H-50); x.shadowBlur=0;
+    x.textAlign='center';
+    x.fillStyle='#00E5A0'; x.font='bold 190px Arial'; x.fillText('ME SUENA', W/2, 420);
+    x.fillStyle='#FFD600'; x.font='bold 68px Arial'; x.fillText('TIMBRE DIGITAL', W/2, 520);
+    x.fillStyle='#fff'; x.font='bold 58px Arial'; x.fillText('TIMBRE DE ' + String(nombrePlaca).toUpperCase(), W/2, 620);
+    const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=900x900&margin=10&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(linkTocarPlaca);
+    try{ const qr = await cargarImagen(qrUrl); x.fillStyle='#fff'; x.fillRect(386,700,1000,1000); x.drawImage(qr,386,700,1000,1000); }catch(e){ alert('No se pudo cargar el QR. Revisá internet y probá de nuevo.'); return; }
+    x.fillStyle='#fff'; x.font='bold 55px Arial'; x.fillText('ESCANEÁ PARA TOCAR', W/2, 1830); x.fillText('TIMBRE', W/2, 1900);
+    const linkVenta = 'https://wa.me/'+WHATSAPP_NUM+'?text=' + encodeURIComponent('Hola! Vi ME SUENA y quiero uno para mi casa');
+    const qr2Url = 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=5&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(linkVenta);
+    const qr2 = await cargarImagen(qr2Url);
+    x.fillStyle='#fff'; x.font='bold 42px Arial'; x.fillText('¿QUERÉS ME SUENA PARA TU CASA?', W/2, 2080);
+    x.font='38px Arial'; x.fillText('Escaneá y pedí el tuyo, www.mesuena.com', W/2, 2130);
+    x.fillStyle='#fff'; x.fillRect(686, 2200, 400, 400); x.drawImage(qr2, 686, 2200, 400, 400);
+    const a=document.createElement('a'); a.download='placa-'+casaPlaca+'-15x22cm.png'; a.href=c.toDataURL('image/png'); a.click();
+    alert('✅ Placa descargada! Imprimila en láser color, papel adhesivo, 15cm x 22cm, y pegala en acrílico / plástico con 4 tornillos.');
+  }
+  // Al abrir el panel, mostrar si ya tiene ubicación guardada
+  async function revisarUbicacionGuardada(){
+    try{
+      const doc = await db.collection('timbre_config').doc(casaId).get();
+      const el = document.getElementById('estadoUbi');
+      if(doc.exists && doc.data().lat && el){ el.textContent = '✅ Ubicación guardada. Solo tocan los que están a menos de 80m de tu puerta.'; }
+    }catch(e){}
+  }
+  if(panelCasa) setTimeout(revisarUbicacionGuardada, 500);
+
   // ===== ZONAS - CREAR + ACTIVAR CON QR AUTOMATICO =====
   async function crearZona() {
     const tipo = document.getElementById('crearTipo').value;
@@ -244,12 +308,10 @@
     const data = doc.data();
     data.unidades[idx].activo = true;
     await db.collection('mesuena_zonas').doc(zonaId).update({ unidades: data.unidades });
-    // Re-render y auto-mostrar QR
     renderListaUnidades(zonaId, data, contenedorId);
     const u = data.unidades[idx];
     const base = location.origin + location.pathname;
     const linkPanel = base + '?panel=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
-    // Esperar que se renderice
     setTimeout(() => { mostrarQRHeladera(idx, contenedorId, encodeURIComponent(u.nombre), encodeURIComponent(linkPanel), u.casaId); }, 100);
   }
   function mostrarQRHeladera(idx, contenedorId, nombreEncoded, linkPanelEncoded, casaId) {
@@ -388,6 +450,17 @@
   function mandarMsgCustom(inputId) { const v = document.getElementById(inputId).value.trim(); if (!v) return; mandarMsg(v); document.getElementById(inputId).value = ''; }
   function escucharMensajes(vivoId) { db.collection('timbre_vivo').doc(vivoId).collection('mensajes').orderBy('ts', 'desc').limit(1).onSnapshot(snap => { snap.forEach(doc => { const b = document.getElementById('bannerMsgVisitante'); if (b) { b.style.display = 'block'; b.textContent = doc.data().texto; } }); }); }
   async function tocar() {
+    // ===== NUEVO: CONTROL DE GEOLOCALIZACION ANTES DE TOCAR =====
+    try{
+      const cfg = await db.collection('timbre_config').doc(casaId).get();
+      if(cfg.exists && cfg.data().lat){
+        document.getElementById('estado').textContent = 'Verificando que estés en la puerta... activá GPS...';
+        const pos = await new Promise((res, rej)=> navigator.geolocation.getCurrentPosition(res, rej, {enableHighAccuracy:true, timeout:10000}));
+        const d = calcDist(pos.coords.latitude, pos.coords.longitude, cfg.data().lat, cfg.data().lng);
+        if(d > 80){ document.getElementById('estado').textContent = 'Estás a ' + Math.round(d) + 'm de la puerta. Acercate para tocar.'; alert('Tenés que estar en la puerta para tocar. Estás a ' + Math.round(d) + ' metros. Acercate y probá de nuevo.'); return; }
+      }
+    }catch(e){ document.getElementById('estado').textContent = 'No pudimos verificar tu ubicación. Activá el GPS y probá de nuevo.'; return; }
+    // ===== FIN GEOLOCALIZACION - SIGUE TU CODIGO ORIGINAL =====
     const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
     const btn = document.getElementById('btn'); const estado = document.getElementById('estado');
     const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000); vivoActual = vivoId;
