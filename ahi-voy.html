@@ -20,7 +20,7 @@
   input,select{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px}
   button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;font-size:16px;width:100%;cursor:pointer;margin-top:8px}
   button.sec{background:#222;color:#fff;border:1px solid #444}
-  .perfil{background:#222;border:1px solid #444;border-radius:12px;padding:14px;margin:8px 0;text-align:left;cursor:pointer}
+  .perfil{background:#222;border:1px solid #444;border-radius:12px;padding:14px;margin:8px 0;text-align:left}
   .perfil b{font-size:16px} .perfil span{font-size:12px;color:#aaa;display:block}
   .chip{display:inline-block;background:#222;border:1px solid #444;padding:8px 12px;border-radius:20px;font-size:14px;margin:4px;cursor:pointer}
   .chip.sel{background:#00f5d4;color:#000;font-weight:800}
@@ -41,6 +41,7 @@
   </div>
   <p style="margin-top:14px">¿Tenés negocio? <b style="color:#fff">Sumate al mapa</b></p>
   <button class="sec" onclick="mostrarForm()">➕ QUIERO FIGURAR EN EL MAPA - $25.000 PROMO</button>
+  <p style="font-size:12px; margin-top:10px;">Proyecto: ahi-voy-laplata - Si no te guarda, prendé Firestore en Firebase.</p>
 </div>
 
 <div class="card" id="vistaRubro" style="display:none">
@@ -64,15 +65,23 @@
   </select>
   <input id="fSub" placeholder="Sub-rubro: Ej: Zapatero, Gasista, Corta pasto">
   <input id="fAlias" placeholder="Alias para que te paguen: Ej: eltano.mp">
-  <input id="fWhats" placeholder="WhatsApp: Ej: 221...">
-  <input id="fCasaId" placeholder="Tu casaId de ME SUENA: Ej: casa-guada-123">
+  <input id="fWhats" placeholder="WhatsApp: Ej: 549221...">
+  <input id="fCasaId" placeholder="Tu casaId de ME SUENA: Ej: casa-pajarito-123">
   <button onclick="guardarPerfil()">GUARDAR Y FIGURAR EN EL MAPA →</button>
-  <p style="font-size:12px">Después de guardar, pagás con el link de Mercado Pago que te mandamos por WhatsApp. Cuando pagás, te activamos.</p>
+  <p style="font-size:12px">Para probar sin pagar, guardá y después en Firebase cambiá activo a true.</p>
   <button class="sec" onclick="volverHome()">← Volver</button>
 </div>
 
 <script>
-  const firebaseConfig = { apiKey: "AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4", authDomain: "family-game-show.firebaseapp.com", projectId: "family-game-show", storageBucket: "family-game-show.appspot.com", messagingSenderId: "1093862512261", appId: "1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3" };
+  const firebaseConfig = {
+    apiKey: "AIzaSyCkHUBYGd7Kf1D5_JW8r-tF7sL_KmkxVFM",
+    authDomain: "ahi-voy-laplata.firebaseapp.com",
+    databaseURL: "https://ahi-voy-laplata-default-rtdb.firebaseio.com",
+    projectId: "ahi-voy-laplata",
+    storageBucket: "ahi-voy-laplata.firebasestorage.app",
+    messagingSenderId: "562334741077",
+    appId: "1:562334741077:web:0bf040ec518f5b1f1b1adc"
+  };
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore();
 
@@ -112,19 +121,21 @@
     cargarPerfiles();
   }
   async function cargarPerfiles(){
-    const snap = await db.collection('ahi_voy_perfiles').where('rubro','==',rubroActual).get();
-    let html = '';
-    snap.forEach(doc=>{
-      const d = doc.data();
-      if(subActual && d.sub !== subActual) return;
-      if(!d.activo) return;
-      const linkTimbre = 'me-suena.html?casa=' + encodeURIComponent(d.casaId) + '&dueno=' + encodeURIComponent(d.nombre);
-      html += '<div class="perfil"><b>'+d.nombre+' - '+d.sub+'</b><span>Alias: '+d.alias+' | WhatsApp: '+d.whats+'</span><br>'
-        + '<button onclick="window.open(\'https://wa.me/'+d.whats+'?text=Hola!%20Te%20vi%20en%20AHI%20VOY%20y%20quiero%20pedirte%20turno\',\'_blank\')">💬 PEDIR POR WHATSAPP</button>'
-        + '<button class="sec" onclick="location.href=\''+linkTimbre+'\'">🔔 TOCAR TIMBRE CON ME SUENA</button></div>';
-    });
-    if(!html) html = '<p>No hay nadie todavía en este rubro. Sé el primero.</p>';
-    document.getElementById('listaPerfiles').innerHTML = html;
+    try{
+      const snap = await db.collection('ahi_voy_perfiles').where('rubro','==',rubroActual).get();
+      let html = '';
+      snap.forEach(doc=>{
+        const d = doc.data();
+        if(subActual && d.sub !== subActual) return;
+        if(!d.activo) return;
+        const linkTimbre = 'me-suena.html?casa=' + encodeURIComponent(d.casaId) + '&dueno=' + encodeURIComponent(d.nombre);
+        html += '<div class="perfil"><b>'+d.nombre+' - '+d.sub+'</b><span>Alias: '+d.alias+' | WhatsApp: '+d.whats+'</span><br>'
+          + '<button onclick="window.open(\'https://wa.me/'+d.whats+'?text=Hola!%20Te%20vi%20en%20AHI%20VOY%20y%20quiero%20pedirte%20turno\',\'_blank\')">💬 PEDIR POR WHATSAPP</button>'
+          + '<button class="sec" onclick="location.href=\''+linkTimbre+'\'">🔔 TOCAR TIMBRE CON ME SUENA</button></div>';
+      });
+      if(!html) html = '<p>No hay nadie todavía en este rubro. Sé el primero.</p>';
+      document.getElementById('listaPerfiles').innerHTML = html;
+    }catch(e){ document.getElementById('listaPerfiles').innerHTML = '<p>Error: '+e.message+'<br>¿Prendiste Firestore en ahi-voy-laplata?</p>'; }
   }
   async function guardarPerfil(){
     const data = {
@@ -137,9 +148,11 @@
       activo: false, creado: Date.now()
     };
     if(!data.nombre || !data.casaId){ alert('Poné nombre y tu casaId de ME SUENA'); return; }
-    await db.collection('ahi_voy_perfiles').add(data);
-    alert('Listo! Te guardamos. Cuando pagás la promo te activamos en el mapa. Tu timbre de ME SUENA sigue andando igual.');
-    volverHome();
+    try{
+      await db.collection('ahi_voy_perfiles').add(data);
+      alert('Listo! Se guardó en ahi-voy-laplata. Para probar, en Firebase cambiá activo a true.');
+      volverHome();
+    }catch(e){ alert('Error al guardar: '+e.message+' ¿Prendiste Firestore?'); }
   }
 </script>
 </body>
