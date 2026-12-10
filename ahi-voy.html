@@ -128,7 +128,7 @@
         const d = doc.data();
         if(subActual && d.sub !== subActual) return;
         if(!d.activo) return;
-        const linkTimbre = 'me-suena.html?casa=' + encodeURIComponent(d.casaId) + '&dueno=' + encodeURIComponent(d.nombre);
+       const linkTimbre = 'timbre.html?casa=' + encodeURIComponent(d.casaId) + '&dueno=' + encodeURIComponent(d.nombre);
         html += '<div class="perfil"><b>'+d.nombre+' - '+d.sub+'</b><span>Alias: '+d.alias+' | WhatsApp: '+d.whats+'</span><br>'
           + '<button onclick="window.open(\'https://wa.me/'+d.whats+'?text=Hola!%20Te%20vi%20en%20AHI%20VOY%20y%20quiero%20pedirte%20turno\',\'_blank\')">💬 PEDIR POR WHATSAPP</button>'
           + '<button class="sec" onclick="location.href=\''+linkTimbre+'\'">🔔 TOCAR TIMBRE CON ME SUENA</button></div>';
