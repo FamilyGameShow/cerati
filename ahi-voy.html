@@ -3,72 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AHÍ VOY</title>
+<title>AHÍ VOY - MAPA</title>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui;background:#000;color:#fff;min-height:100dvh;padding:12px;display:flex;justify-content:center}
-  .card{width:100%;max-width:460px;text-align:center;background:#151515;padding:20px;border-radius:16px;border:1px solid #222}
-  h1{font-size:26px} h1 b{color:#00f5d4}
-  p{color:#aaa;font-size:14px;margin:8px 0 14px;line-height:1.4}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .cuadro{background:#222;border:1px solid #444;border-radius:14px;padding:20px 10px;cursor:pointer}
-  .cuadro b{font-size:16px;display:block;margin-top:6px}
+  .card{width:100%;max-width:460px;text-align:center;background:#151515;padding:16px;border-radius:16px;border:1px solid #222}
+  h1{font-size:24px} h1 b{color:#00f5d4}
+  p{color:#aaa;font-size:14px;margin:8px 0 12px;line-height:1.4}
+  #map{height:380px;width:100%;border-radius:14px;overflow:hidden;margin:10px 0;border:1px solid #333}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cuadro{background:#222;border:1px solid #444;border-radius:14px;padding:16px 10px;cursor:pointer}
+  .cuadro b{font-size:15px;display:block;margin-top:4px}
   .cuadro span{font-size:12px;color:#aaa}
-  .cuadro:active{border-color:#00f5d4;background:#0a2e29}
   input,select{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px}
-  button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;font-size:16px;width:100%;cursor:pointer;margin-top:8px}
+  button{background:#00f5d4;color:#000;border:0;padding:14px;border-radius:30px;font-weight:900;font-size:15px;width:100%;cursor:pointer;margin-top:8px}
   button.sec{background:#222;color:#fff;border:1px solid #444}
-  .perfil{background:#222;border:1px solid #444;border-radius:12px;padding:14px;margin:8px 0;text-align:left}
-  .perfil b{font-size:16px} .perfil span{font-size:12px;color:#aaa;display:block}
+  .perfil{background:#222;border:1px solid #444;border-radius:12px;padding:12px;margin:8px 0;text-align:left}
   .chip{display:inline-block;background:#222;border:1px solid #444;padding:8px 12px;border-radius:20px;font-size:14px;margin:4px;cursor:pointer}
   .chip.sel{background:#00f5d4;color:#000;font-weight:800}
+  .leaflet-popup-content{color:#000;text-align:center}
+  .leaflet-popup-content b{font-size:15px}
 </style>
 </head>
 <body>
 <div class="card" id="vistaHome">
-  <div style="font-size:48px">📍</div>
-  <h1><b>AHÍ VOY</b></h1>
-  <p>¿Qué necesitás hoy en tu manzana?</p>
+  <div style="font-size:40px">📍</div>
+  <h1><b>AHÍ VOY</b> - MAPA EN VIVO</h1>
+  <p>Negocios de tu manzana en La Plata. Tocá un punto para ver quién es.</p>
+  <div id="map"></div>
+  <p id="estadoMapa" style="font-size:12px">Cargando mapa...</p>
   <div class="grid">
-    <div class="cuadro" onclick="verRubro('AUTO')">🚕<b>AUTO</b><span>Te lleva</span></div>
-    <div class="cuadro" onclick="verRubro('BELLEZA')">💇<b>BELLEZA</b><span>Pelu, barbería</span></div>
-    <div class="cuadro" onclick="verRubro('REPARADOR')">🛠️<b>REPARADOR</b><span>Gasista, zapatero</span></div>
-    <div class="cuadro" onclick="verRubro('CASA')">🏠<b>CASA</b><span>Pasto, pileta</span></div>
-    <div class="cuadro" onclick="verRubro('BARRIO')">🛒<b>BARRIO</b><span>Kiosco, tortas</span></div>
-    <div class="cuadro" onclick="verRubro('COMIDA')">🍕<b>COMIDA</b><span>Del barrio</span></div>
+    <div class="cuadro" onclick="verRubro('AUTO')">🚕<b>AUTO</b></div>
+    <div class="cuadro" onclick="verRubro('BELLEZA')">💇<b>BELLEZA</b></div>
+    <div class="cuadro" onclick="verRubro('REPARADOR')">🛠️<b>REPARADOR</b></div>
+    <div class="cuadro" onclick="verRubro('CASA')">🏠<b>CASA</b></div>
+    <div class="cuadro" onclick="verRubro('BARRIO')">🛒<b>BARRIO</b></div>
+    <div class="cuadro" onclick="verRubro('COMIDA')">🍕<b>COMIDA</b></div>
   </div>
-  <p style="margin-top:14px">¿Tenés negocio? <b style="color:#fff">Sumate al mapa</b></p>
+  <div id="listaPerfiles" style="margin-top:10px"></div>
   <button class="sec" onclick="mostrarForm()">➕ QUIERO FIGURAR EN EL MAPA - $25.000 PROMO</button>
-  <p style="font-size:12px; margin-top:10px;">Proyecto: ahi-voy-laplata - Si no te guarda, prendé Firestore en Firebase.</p>
-</div>
-
-<div class="card" id="vistaRubro" style="display:none">
-  <h1 id="tituloRubro">REPARADOR</h1>
-  <p id="subRubroTexto">Elegí qué necesitás</p>
-  <div id="subRubros"></div>
-  <div id="listaPerfiles"></div>
-  <button class="sec" onclick="volverHome()">← Volver</button>
 </div>
 
 <div class="card" id="vistaForm" style="display:none">
   <h1>Sumate a <b>AHÍ VOY</b></h1>
-  <p>Pagás, completás, y figurás en el mapa + tu QR de ME SUENA sigue andando igual.</p>
+  <p>1. Poné tus datos. 2. Apretá "Usar mi ubicación". 3. Guardá.</p>
   <input id="fNombre" placeholder="Nombre del negocio / tu nombre">
-  <select id="fRubro">
-    <option value="AUTO">🚕 AUTO</option>
-    <option value="BELLEZA">💇 BELLEZA</option>
-    <option value="REPARADOR">🛠️ REPARADOR</option>
-    <option value="CASA">🏠 CASA</option>
-    <option value="BARRIO">🛒 BARRIO</option>
-  </select>
-  <input id="fSub" placeholder="Sub-rubro: Ej: Zapatero, Gasista, Corta pasto">
-  <input id="fAlias" placeholder="Alias para que te paguen: Ej: eltano.mp">
+  <select id="fRubro"><option value="AUTO">🚕 AUTO</option><option value="BELLEZA">💇 BELLEZA</option><option value="REPARADOR">🛠️ REPARADOR</option><option value="CASA">🏠 CASA</option><option value="BARRIO">🛒 BARRIO</option><option value="COMIDA">🍕 COMIDA</option></select>
+  <input id="fSub" placeholder="Sub-rubro: Ej: Zapatero">
+  <input id="fAlias" placeholder="Alias: Ej: eltano.mp">
   <input id="fWhats" placeholder="WhatsApp: Ej: 549221...">
-  <input id="fCasaId" placeholder="Tu casaId de ME SUENA: Ej: casa-pajarito-123">
+  <input id="fCasaId" placeholder="Tu casaId de TIMBRE: Ej: casa-pajarito-123">
+  <input id="fLat" placeholder="Latitud - se llena sola" readonly>
+  <input id="fLng" placeholder="Longitud - se llena sola" readonly>
+  <button class="sec" onclick="usarMiUbicacion()">📍 USAR MI UBICACIÓN</button>
   <button onclick="guardarPerfil()">GUARDAR Y FIGURAR EN EL MAPA →</button>
-  <p style="font-size:12px">Para probar sin pagar, guardá y después en Firebase cambiá activo a true.</p>
   <button class="sec" onclick="volverHome()">← Volver</button>
 </div>
 
@@ -85,57 +77,52 @@
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore();
 
-  const SUBS = {
-    'REPARADOR': ['Gasista','Electricista','Plomero','Pintor','Herrero','Carpintero','Zapatero'],
-    'CASA': ['Corta pasto','Limpia pileta','Limpieza','Flete'],
-    'BELLEZA': ['Peluquería','Barbería','Manicura'],
-    'BARRIO': ['Kiosco','Tortas y budines','Limpieza','Heladero'],
-    'AUTO': ['Taxi','Remis','Flete'],
-    'COMIDA': ['Empanadas','Pizza','Viandas']
-  };
-  let rubroActual = '';
-  let subActual = '';
+  // MAPA - Centrado en La Plata
+  let map = L.map('map').setView([-34.9214, -57.9544], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+  let marcadores = [];
 
-  function volverHome(){
-    document.getElementById('vistaRubro').style.display='none';
-    document.getElementById('vistaForm').style.display='none';
-    document.getElementById('vistaHome').style.display='block';
+  // Tu ubicación en azul
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const lat = pos.coords.latitude, lng = pos.coords.longitude;
+      L.marker([lat,lng]).addTo(map).bindPopup('<b>📍 Vos estás acá</b>').openPopup();
+      map.setView([lat,lng], 14);
+      document.getElementById('estadoMapa').textContent = 'Vos estás en el mapa. Abajo los negocios cerca tuyo.';
+    });
   }
-  function mostrarForm(){
-    document.getElementById('vistaHome').style.display='none';
-    document.getElementById('vistaForm').style.display='block';
+
+  async function cargarMapa(){
+    // Limpiar marcadores viejos
+    marcadores.forEach(m=>map.removeLayer(m)); marcadores=[];
+    const snap = await db.collection('ahi_voy_perfiles').where('activo','==',true).get();
+    let html='';
+    snap.forEach(doc=>{
+      const d = doc.data();
+      if(!d.lat || !d.lng) return; // Si no tiene ubicación, no se puede poner en mapa
+      const marker = L.marker([d.lat, d.lng]).addTo(map);
+      marker.bindPopup('<b>'+d.nombre+'</b><br>'+d.rubro+' - '+d.sub+'<br><a href="timbre.html?casa='+encodeURIComponent(d.casaId)+'&dueno='+encodeURIComponent(d.nombre)+'">🔔 TOCAR TIMBRE</a><br><a href="https://wa.me/'+d.whats+'">💬 WHATSAPP</a>');
+      marcadores.push(marker);
+      html += '<div class="perfil"><b>'+d.nombre+' - '+d.sub+'</b><br><span>'+d.rubro+' | Alias: '+d.alias+'</span><br><button class="sec" onclick="map.setView(['+d.lat+','+d.lng+'],16)">📍 VER EN MAPA</button> <button onclick="location.href=\'timbre.html?casa='+encodeURIComponent(d.casaId)+'&dueno='+encodeURIComponent(d.nombre)+'\'">🔔 TIMBRE</button></div>';
+    });
+    if(!html) html = '<p>No hay nadie con ubicación todavía. Sé el primero en figurar.</p><p style="font-size:12px">Los perfiles viejos que no tienen lat/lng no aparecen. Hay que volver a guardarlos con "Usar mi ubicación".</p>';
+    document.getElementById('listaPerfiles').innerHTML = html;
+    document.getElementById('estadoMapa').textContent = 'Hay '+marcadores.length+' negocios en el mapa.';
   }
-  function verRubro(rubro){
-    rubroActual = rubro; subActual = '';
-    document.getElementById('vistaHome').style.display='none';
-    document.getElementById('vistaRubro').style.display='block';
-    document.getElementById('tituloRubro').textContent = rubro;
-    document.getElementById('subRubroTexto').textContent = 'Elegí qué necesitás en ' + rubro;
-    document.getElementById('subRubros').innerHTML = (SUBS[rubro]||[]).map(s=>'<span class="chip" onclick="filtrarSub(\''+s+'\',this)">'+s+'</span>').join('');
-    cargarPerfiles();
-  }
-  function filtrarSub(sub, el){
-    subActual = sub;
-    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));
-    if(el) el.classList.add('sel');
-    cargarPerfiles();
-  }
-  async function cargarPerfiles(){
-    try{
-      const snap = await db.collection('ahi_voy_perfiles').where('rubro','==',rubroActual).get();
-      let html = '';
-      snap.forEach(doc=>{
-        const d = doc.data();
-        if(subActual && d.sub !== subActual) return;
-        if(!d.activo) return;
-       const linkTimbre = 'timbre.html?casa=' + encodeURIComponent(d.casaId) + '&dueno=' + encodeURIComponent(d.nombre);
-        html += '<div class="perfil"><b>'+d.nombre+' - '+d.sub+'</b><span>Alias: '+d.alias+' | WhatsApp: '+d.whats+'</span><br>'
-          + '<button onclick="window.open(\'https://wa.me/'+d.whats+'?text=Hola!%20Te%20vi%20en%20AHI%20VOY%20y%20quiero%20pedirte%20turno\',\'_blank\')">💬 PEDIR POR WHATSAPP</button>'
-          + '<button class="sec" onclick="location.href=\''+linkTimbre+'\'">🔔 TOCAR TIMBRE CON ME SUENA</button></div>';
-      });
-      if(!html) html = '<p>No hay nadie todavía en este rubro. Sé el primero.</p>';
-      document.getElementById('listaPerfiles').innerHTML = html;
-    }catch(e){ document.getElementById('listaPerfiles').innerHTML = '<p>Error: '+e.message+'<br>¿Prendiste Firestore en ahi-voy-laplata?</p>'; }
+  cargarMapa();
+  // Actualizar en vivo cada 10 segundos
+  setInterval(cargarMapa, 10000);
+
+  function volverHome(){ document.getElementById('vistaForm').style.display='none'; document.getElementById('vistaHome').style.display='block'; setTimeout(()=>map.invalidateSize(),200); }
+  function mostrarForm(){ document.getElementById('vistaHome').style.display='none'; document.getElementById('vistaForm').style.display='block'; }
+  function verRubro(r){ document.getElementById('listaPerfiles').scrollIntoView({behavior:'smooth'}); cargarMapa(); alert('Filtrado por '+r+' - en el mapa vas a ver solo los de ese rubro en la próxima versión. Por ahora ves todos.'); }
+  function usarMiUbicacion(){
+    if(!navigator.geolocation){ alert('Tu celu no deja usar ubicación'); return; }
+    navigator.geolocation.getCurrentPosition(pos=>{
+      document.getElementById('fLat').value = pos.coords.latitude;
+      document.getElementById('fLng').value = pos.coords.longitude;
+      alert('Ubicación lista: '+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5));
+    }, ()=>alert('Tenés que permitir ubicación en el navegador'));
   }
   async function guardarPerfil(){
     const data = {
@@ -145,14 +132,15 @@
       alias: document.getElementById('fAlias').value.trim(),
       whats: document.getElementById('fWhats').value.trim(),
       casaId: document.getElementById('fCasaId').value.trim().toLowerCase(),
+      lat: parseFloat(document.getElementById('fLat').value) || null,
+      lng: parseFloat(document.getElementById('fLng').value) || null,
       activo: false, creado: Date.now()
     };
-    if(!data.nombre || !data.casaId){ alert('Poné nombre y tu casaId de ME SUENA'); return; }
-    try{
-      await db.collection('ahi_voy_perfiles').add(data);
-      alert('Listo! Se guardó en ahi-voy-laplata. Para probar, en Firebase cambiá activo a true.');
-      volverHome();
-    }catch(e){ alert('Error al guardar: '+e.message+' ¿Prendiste Firestore?'); }
+    if(!data.nombre || !data.casaId){ alert('Falta nombre y casaId'); return; }
+    if(!data.lat){ alert('Apretá primero "USAR MI UBICACIÓN" para que aparezcas en el mapa'); return; }
+    await db.collection('ahi_voy_perfiles').add(data);
+    alert('Guardado! En Firebase poné activo en true para que aparezca en el mapa.');
+    volverHome(); cargarMapa();
   }
 </script>
 </body>
