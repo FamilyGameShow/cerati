@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AHÍ VOY - MAPA</title>
+<title>AHÍ VOY - MAPA + PUNTUACIÓN</title>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -14,54 +14,73 @@
   .card{width:100%;max-width:460px;text-align:center;background:#151515;padding:16px;border-radius:16px;border:1px solid #222}
   h1{font-size:24px} h1 b{color:#00f5d4}
   p{color:#aaa;font-size:14px;margin:8px 0 12px;line-height:1.4}
-  #map{height:380px;width:100%;border-radius:14px;overflow:hidden;margin:10px 0;border:1px solid #333}
+  #map{height:340px;width:100%;border-radius:14px;overflow:hidden;margin:10px 0;border:1px solid #333}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .cuadro{background:#222;border:1px solid #444;border-radius:14px;padding:16px 10px;cursor:pointer}
-  .cuadro b{font-size:15px;display:block;margin-top:4px}
-  .cuadro span{font-size:12px;color:#aaa}
-  input,select{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px}
-  button{background:#00f5d4;color:#000;border:0;padding:14px;border-radius:30px;font-weight:900;font-size:15px;width:100%;cursor:pointer;margin-top:8px}
+  .cuadro{background:#222;border:1px solid #444;border-radius:14px;padding:14px 10px;cursor:pointer}
+  input,select,textarea{padding:13px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:15px}
+  button{background:#00f5d4;color:#000;border:0;padding:13px;border-radius:30px;font-weight:900;font-size:15px;width:100%;cursor:pointer;margin-top:8px}
   button.sec{background:#222;color:#fff;border:1px solid #444}
   .perfil{background:#222;border:1px solid #444;border-radius:12px;padding:12px;margin:8px 0;text-align:left}
-  .chip{display:inline-block;background:#222;border:1px solid #444;padding:8px 12px;border-radius:20px;font-size:14px;margin:4px;cursor:pointer}
-  .chip.sel{background:#00f5d4;color:#000;font-weight:800}
+  .perfil.destacado{border-color:#FFD700;background:#2a2500}
+  .estrellas{font-size:22px;letter-spacing:2px;cursor:pointer}
+  .estrellas span{cursor:pointer}
+  .badge{font-size:11px;background:#FFD700;color:#000;padding:3px 8px;border-radius:20px;font-weight:800}
+  .badge.malo{background:#ff4444;color:#fff}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999}
+  .modal .box{background:#1a1a1a;border:1px solid #333;padding:18px;border-radius:16px;width:100%;max-width:380px;text-align:center}
   .leaflet-popup-content{color:#000;text-align:center}
-  .leaflet-popup-content b{font-size:15px}
 </style>
 </head>
 <body>
 <div class="card" id="vistaHome">
-  <div style="font-size:40px">📍</div>
-  <h1><b>AHÍ VOY</b> - MAPA EN VIVO</h1>
-  <p>Negocios de tu manzana en La Plata. Tocá un punto para ver quién es.</p>
+  <div style="font-size:36px">📍</div>
+  <h1><b>AHÍ VOY</b></h1>
+  <p>Mapa en vivo + puntuación. Los que laburan bien, suben. Los que tratan mal, bajan.</p>
   <div id="map"></div>
-  <p id="estadoMapa" style="font-size:12px">Cargando mapa...</p>
+  <p id="estadoMapa" style="font-size:12px">Cargando...</p>
   <div class="grid">
-    <div class="cuadro" onclick="verRubro('AUTO')">🚕<b>AUTO</b></div>
-    <div class="cuadro" onclick="verRubro('BELLEZA')">💇<b>BELLEZA</b></div>
-    <div class="cuadro" onclick="verRubro('REPARADOR')">🛠️<b>REPARADOR</b></div>
-    <div class="cuadro" onclick="verRubro('CASA')">🏠<b>CASA</b></div>
-    <div class="cuadro" onclick="verRubro('BARRIO')">🛒<b>BARRIO</b></div>
-    <div class="cuadro" onclick="verRubro('COMIDA')">🍕<b>COMIDA</b></div>
+    <div class="cuadro" onclick="filtrarRubro('AUTO')">🚕<b>AUTO</b></div>
+    <div class="cuadro" onclick="filtrarRubro('BELLEZA')">💇<b>BELLEZA</b></div>
+    <div class="cuadro" onclick="filtrarRubro('REPARADOR')">🛠️<b>REPARADOR</b></div>
+    <div class="cuadro" onclick="filtrarRubro('CASA')">🏠<b>CASA</b></div>
+    <div class="cuadro" onclick="filtrarRubro('BARRIO')">🛒<b>BARRIO</b></div>
+    <div class="cuadro" onclick="filtrarRubro('COMIDA')">🍕<b>COMIDA</b></div>
   </div>
-  <div id="listaPerfiles" style="margin-top:10px"></div>
-  <button class="sec" onclick="mostrarForm()">➕ QUIERO FIGURAR EN EL MAPA - $25.000 PROMO</button>
+  <button class="sec" onclick="filtrarRubro('')">🔄 VER TODOS</button>
+  <div id="listaPerfiles"></div>
+  <button class="sec" onclick="mostrarForm()">➕ QUIERO FIGURAR EN EL MAPA</button>
 </div>
 
 <div class="card" id="vistaForm" style="display:none">
   <h1>Sumate a <b>AHÍ VOY</b></h1>
-  <p>1. Poné tus datos. 2. Apretá "Usar mi ubicación". 3. Guardá.</p>
+  <p>Arrancás con 5 ⭐. Si te portás bien, vendés más.</p>
   <input id="fNombre" placeholder="Nombre del negocio / tu nombre">
   <select id="fRubro"><option value="AUTO">🚕 AUTO</option><option value="BELLEZA">💇 BELLEZA</option><option value="REPARADOR">🛠️ REPARADOR</option><option value="CASA">🏠 CASA</option><option value="BARRIO">🛒 BARRIO</option><option value="COMIDA">🍕 COMIDA</option></select>
-  <input id="fSub" placeholder="Sub-rubro: Ej: Zapatero">
+  <input id="fSub" placeholder="Sub-rubro: Ej: Tortas fritas">
   <input id="fAlias" placeholder="Alias: Ej: eltano.mp">
   <input id="fWhats" placeholder="WhatsApp: Ej: 549221...">
-  <input id="fCasaId" placeholder="Tu casaId de TIMBRE: Ej: casa-pajarito-123">
-  <input id="fLat" placeholder="Latitud - se llena sola" readonly>
-  <input id="fLng" placeholder="Longitud - se llena sola" readonly>
+  <input id="fCasaId" placeholder="Tu casaId de TIMBRE">
+  <input id="fLat" placeholder="Latitud" readonly>
+  <input id="fLng" placeholder="Longitud" readonly>
   <button class="sec" onclick="usarMiUbicacion()">📍 USAR MI UBICACIÓN</button>
-  <button onclick="guardarPerfil()">GUARDAR Y FIGURAR EN EL MAPA →</button>
+  <button onclick="guardarPerfil()">GUARDAR Y FIGURAR →</button>
   <button class="sec" onclick="volverHome()">← Volver</button>
+</div>
+
+<!-- MODAL PUNTUAR -->
+<div class="modal" id="modalPuntuar">
+  <div class="box">
+    <h2 id="puntuarNombre">Puntuar</h2>
+    <p>¿Cómo te atendió? Tocá las estrellas</p>
+    <div class="estrellas" id="estrellasInput">
+      <span onclick="setEstrellas(1)">☆</span><span onclick="setEstrellas(2)">☆</span><span onclick="setEstrellas(3)">☆</span><span onclick="setEstrellas(4)">☆</span><span onclick="setEstrellas(5)">☆</span>
+    </div>
+    <p id="textoEstrellas" style="color:#FFD700">Elegí 1 a 5</p>
+    <textarea id="puntuarComentario" placeholder="Ej: Riquísimas las tortas, muy amable (opcional)"></textarea>
+    <input id="puntuarQuien" placeholder="Tu nombre (opcional)">
+    <button onclick="enviarPuntuacion()">ENVIAR PUNTUACIÓN ⭐</button>
+    <button class="sec" onclick="cerrarPuntuar()">Cancelar</button>
+  </div>
 </div>
 
 <script>
@@ -77,52 +96,90 @@
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore();
 
-  // MAPA - Centrado en La Plata
   let map = L.map('map').setView([-34.9214, -57.9544], 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
   let marcadores = [];
+  let filtroRubro = '';
+  let perfilAPuntuar = null;
+  let estrellasElegidas = 0;
 
-  // Tu ubicación en azul
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(pos=>{
-      const lat = pos.coords.latitude, lng = pos.coords.longitude;
-      L.marker([lat,lng]).addTo(map).bindPopup('<b>📍 Vos estás acá</b>').openPopup();
-      map.setView([lat,lng], 14);
-      document.getElementById('estadoMapa').textContent = 'Vos estás en el mapa. Abajo los negocios cerca tuyo.';
+      L.marker([pos.coords.latitude, pos.coords.longitude]).addTo(map).bindPopup('<b>📍 Vos estás acá</b>');
+      map.setView([pos.coords.latitude, pos.coords.longitude], 14);
     });
+  }
+
+  function estrellasHTML(promedio, cant){
+    if(!cant) return '⭐ Nuevo - sin puntuación todavía';
+    let s = '';
+    for(let i=1;i<=5;i++) s += i <= Math.round(promedio) ? '★' : '☆';
+    return s + ' <b>' + promedio.toFixed(1) + '</b> ('+cant+' votos)';
+  }
+  function badgeHTML(promedio, cant){
+    if(!cant) return '<span class="badge">🆕 NUEVO</span>';
+    if(promedio >= 4.5) return '<span class="badge">🏆 TOP BARRIO</span>';
+    if(promedio < 3) return '<span class="badge malo">⚠️ PUNTUACIÓN BAJA</span>';
+    return '';
   }
 
   async function cargarMapa(){
-    // Limpiar marcadores viejos
     marcadores.forEach(m=>map.removeLayer(m)); marcadores=[];
     const snap = await db.collection('ahi_voy_perfiles').where('activo','==',true).get();
-    let html='';
-    snap.forEach(doc=>{
-      const d = doc.data();
-      if(!d.lat || !d.lng) return; // Si no tiene ubicación, no se puede poner en mapa
-      const marker = L.marker([d.lat, d.lng]).addTo(map);
-      marker.bindPopup('<b>'+d.nombre+'</b><br>'+d.rubro+' - '+d.sub+'<br><a href="timbre.html?casa='+encodeURIComponent(d.casaId)+'&dueno='+encodeURIComponent(d.nombre)+'">🔔 TOCAR TIMBRE</a><br><a href="https://wa.me/'+d.whats+'">💬 WHATSAPP</a>');
-      marcadores.push(marker);
-      html += '<div class="perfil"><b>'+d.nombre+' - '+d.sub+'</b><br><span>'+d.rubro+' | Alias: '+d.alias+'</span><br><button class="sec" onclick="map.setView(['+d.lat+','+d.lng+'],16)">📍 VER EN MAPA</button> <button onclick="location.href=\'timbre.html?casa='+encodeURIComponent(d.casaId)+'&dueno='+encodeURIComponent(d.nombre)+'\'">🔔 TIMBRE</button></div>';
+    const ratingsSnap = await db.collection('ahi_voy_puntuaciones').get();
+    let ratingsPorPerfil = {};
+    ratingsSnap.forEach(doc=>{
+      const r = doc.data();
+      if(!ratingsPorPerfil[r.perfilId]) ratingsPorPerfil[r.perfilId]=[];
+      ratingsPorPerfil[r.perfilId].push(r.estrellas);
     });
-    if(!html) html = '<p>No hay nadie con ubicación todavía. Sé el primero en figurar.</p><p style="font-size:12px">Los perfiles viejos que no tienen lat/lng no aparecen. Hay que volver a guardarlos con "Usar mi ubicación".</p>';
+
+    let lista = [];
+    snap.forEach(doc=>{
+      const d = doc.data(); d._id = doc.id;
+      if(filtroRubro && d.rubro !== filtroRubro) return;
+      const votos = ratingsPorPerfil[d._id] || [];
+      const prom = votos.length ? votos.reduce((a,b)=>a+b,0)/votos.length : 0;
+      d._prom = prom; d._cant = votos.length;
+      lista.push(d);
+    });
+    // Ordenar: mejor puntuados primero, nuevos después, malos al final
+    lista.sort((a,b)=>{
+      if(!a._cant && !b._cant) return 0;
+      if(!a._cant) return 1;
+      if(!b._cant) return -1;
+      return b._prom - a._prom;
+    });
+
+    let html='';
+    lista.forEach(d=>{
+      if(d.lat && d.lng){
+        const mk = L.marker([d.lat, d.lng]).addTo(map);
+        mk.bindPopup('<b>'+d.nombre+'</b><br>'+estrellasHTML(d._prom,d._cant)+'<br><a href="timbre.html?casa='+encodeURIComponent(d.casaId)+'">🔔 TOCAR TIMBRE</a>');
+        marcadores.push(mk);
+      }
+      const destacado = d._prom >= 4.5 ? ' destacado' : '';
+      html += '<div class="perfil'+destacado+'"><b>'+d.nombre+' - '+d.sub+'</b> '+badgeHTML(d._prom,d._cant)+'<br><span>'+estrellasHTML(d._prom,d._cant)+'</span><br><span>'+d.rubro+' | Alias: '+d.alias+'</span><br>'
+        + '<button class="sec" onclick="map.setView(['+d.lat+','+d.lng+'],16)">📍 VER EN MAPA</button>'
+        + '<button onclick="location.href=\'timbre.html?casa='+encodeURIComponent(d.casaId)+'&dueno='+encodeURIComponent(d.nombre)+'\'">🔔 TIMBRE</button>'
+        + '<button class="sec" onclick="abrirPuntuar(\''+d._id+'\',\''+d.nombre.replace(/'/g,"")+'\')">⭐ PUNTUAR A ESTE NEGOCIO</button></div>';
+    });
+    if(!html) html='<p>No hay nadie en este rubro todavía.</p>';
     document.getElementById('listaPerfiles').innerHTML = html;
-    document.getElementById('estadoMapa').textContent = 'Hay '+marcadores.length+' negocios en el mapa.';
+    document.getElementById('estadoMapa').textContent = 'Hay '+lista.length+' negocios. Los mejores arriba.';
   }
   cargarMapa();
-  // Actualizar en vivo cada 10 segundos
-  setInterval(cargarMapa, 10000);
+  setInterval(cargarMapa, 15000);
 
+  function filtrarRubro(r){ filtroRubro=r; cargarMapa(); }
   function volverHome(){ document.getElementById('vistaForm').style.display='none'; document.getElementById('vistaHome').style.display='block'; setTimeout(()=>map.invalidateSize(),200); }
   function mostrarForm(){ document.getElementById('vistaHome').style.display='none'; document.getElementById('vistaForm').style.display='block'; }
-  function verRubro(r){ document.getElementById('listaPerfiles').scrollIntoView({behavior:'smooth'}); cargarMapa(); alert('Filtrado por '+r+' - en el mapa vas a ver solo los de ese rubro en la próxima versión. Por ahora ves todos.'); }
   function usarMiUbicacion(){
-    if(!navigator.geolocation){ alert('Tu celu no deja usar ubicación'); return; }
     navigator.geolocation.getCurrentPosition(pos=>{
       document.getElementById('fLat').value = pos.coords.latitude;
       document.getElementById('fLng').value = pos.coords.longitude;
-      alert('Ubicación lista: '+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5));
-    }, ()=>alert('Tenés que permitir ubicación en el navegador'));
+      alert('Ubicación lista');
+    }, ()=>alert('Tenés que permitir ubicación'));
   }
   async function guardarPerfil(){
     const data = {
@@ -137,10 +194,42 @@
       activo: false, creado: Date.now()
     };
     if(!data.nombre || !data.casaId){ alert('Falta nombre y casaId'); return; }
-    if(!data.lat){ alert('Apretá primero "USAR MI UBICACIÓN" para que aparezcas en el mapa'); return; }
+    if(!data.lat){ alert('Apretá USAR MI UBICACIÓN'); return; }
     await db.collection('ahi_voy_perfiles').add(data);
-    alert('Guardado! En Firebase poné activo en true para que aparezca en el mapa.');
+    alert('Guardado! Ponelo activo en Firebase para que aparezca.');
     volverHome(); cargarMapa();
+  }
+
+  // PUNTUACIÓN
+  function abrirPuntuar(id, nombre){
+    perfilAPuntuar = id; estrellasElegidas = 0;
+    document.getElementById('puntuarNombre').textContent = 'Puntuar a ' + nombre;
+    document.getElementById('puntuarComentario').value='';
+    document.getElementById('puntuarQuien').value='';
+    setEstrellas(0);
+    document.getElementById('modalPuntuar').style.display='flex';
+  }
+  function cerrarPuntuar(){ document.getElementById('modalPuntuar').style.display='none'; }
+  function setEstrellas(n){
+    estrellasElegidas = n;
+    const textos = ['','😡 Muy malo','😕 Malo','😐 Regular','🙂 Bueno','🤩 ¡Excelente!'];
+    document.querySelectorAll('#estrellasInput span').forEach((el,i)=>{
+      el.textContent = i < n ? '★' : '☆';
+      el.style.color = i < n ? '#FFD700' : '#fff';
+    });
+    document.getElementById('textoEstrellas').textContent = n ? textos[n] + ' - ' + n + ' estrellas' : 'Elegí 1 a 5';
+  }
+  async function enviarPuntuacion(){
+    if(!estrellasElegidas){ alert('Tocá las estrellas primero'); return; }
+    await db.collection('ahi_voy_puntuaciones').add({
+      perfilId: perfilAPuntuar,
+      estrellas: estrellasElegidas,
+      comentario: document.getElementById('puntuarComentario').value.trim(),
+      quien: document.getElementById('puntuarQuien').value.trim() || 'Anónimo',
+      creado: Date.now()
+    });
+    alert('¡Gracias! Tu puntuación quedó guardada.');
+    cerrarPuntuar(); cargarMapa();
   }
 </script>
 </body>
