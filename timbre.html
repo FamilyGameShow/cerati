@@ -140,6 +140,8 @@
   <p>Dejá esta página abierta. Cuando toquen, suena acá solo.</p>
   <button id="btnActivarPanel" onclick="activarPanel()">🔔 ACTIVAR MI TIMBRE</button>
   <p id="estadoPanel" class="ayuda">Apretá ACTIVAR y dejá el celu enchufado con esta página abierta.</p>
+  <button id="btnOnOffTimbre" onclick="cambiarOnOffTimbre()" style="background:#00c853;color:#fff;margin-top:10px;">🟢 TIMBRE ACTIVADO - TOCÁ PARA APAGAR</button>
+  <p id="textoOnOff" class="ayuda" style="color:#00c853">Tu timbre suena. Si lo apagás, nadie te puede tocar, ni tu mamá, ni Ahí Voy.</p>
   <div style="background:#111; border:1px dashed #00f5d4; border-radius:12px; padding:14px; margin-top:12px; text-align:left;">
     <b style="color:#fff;">📍 UBICACIÓN DE TU PUERTA</b>
     <p class="ayuda" id="estadoUbi">Si no guardás ubicación, el timbre anda igual sin control de distancia.</p>
@@ -183,7 +185,6 @@
   <input id="msgCustomDueno" placeholder="Escribí lo que quieras...">
   <button class="sec" onclick="mandarMsgCustom('msgCustomDueno')">✉️ ENVIAR MENSAJE ESCRITO</button>
 </div>
-
 <script>
   const firebaseConfig = { apiKey: "AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4", authDomain: "family-game-show.firebaseapp.com", projectId: "family-game-show", storageBucket: "family-game-show.appspot.com", messagingSenderId: "1093862512261", appId: "1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3" };
   firebase.initializeApp(firebaseConfig);
@@ -205,6 +206,37 @@
   let zonaActual = null, unidadesZona = [], filtroManzana = '', ultimoZonaIdActivada = '';
   const sinParametros = !crear && !panelCasa && !vivo && !casaParam && !zonaParam;
   if (crear || sinParametros) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
+
+  // ===== PRENDER / APAGAR TIMBRE DE VERDAD - BOTON VERDE / ROJO =====
+  let timbreActivo = true;
+  async function cargarEstadoTimbre(){
+    try{
+      const doc = await db.collection('timbre_config').doc(casaId).get();
+      if(doc.exists && doc.data().timbreActivo === false){ timbreActivo = false; } else { timbreActivo = true; }
+      actualizarBotonOnOff();
+    }catch(e){}
+  }
+  function actualizarBotonOnOff(){
+    const btn = document.getElementById('btnOnOffTimbre');
+    const txt = document.getElementById('textoOnOff');
+    if(!btn) return;
+    if(timbreActivo){
+      btn.style.background = '#00c853'; btn.style.color = '#fff';
+      btn.textContent = '🟢 TIMBRE ACTIVADO - TOCÁ PARA APAGAR';
+      if(txt){ txt.style.color = '#00c853'; txt.textContent = 'Tu timbre suena. Si lo apagás, nadie te puede tocar.'; }
+    } else {
+      btn.style.background = '#ff4444'; btn.style.color = '#fff';
+      btn.textContent = '🔴 TIMBRE APAGADO - NO MOLESTAR - TOCÁ PARA PRENDER';
+      if(txt){ txt.style.color = '#ff4444'; txt.textContent = 'Tu timbre NO suena. Nadie te puede tocar hasta que lo prendas.'; }
+    }
+  }
+  async function cambiarOnOffTimbre(){
+    timbreActivo = !timbreActivo;
+    await db.collection('timbre_config').doc(casaId).set({ timbreActivo: timbreActivo, actualizado: Date.now() }, {merge:true});
+    actualizarBotonOnOff();
+    alert(timbreActivo ? 'Listo! Timbre prendido, ya te pueden tocar.' : 'Listo! Timbre apagado, nadie te molesta.');
+  }
+  if(panelCasa) setTimeout(cargarEstadoTimbre, 600);
 
   // ===== GEOLOCALIZACION + PLACA SIN WEB =====
   const WHATSAPP_NUM = "5492215983871";
@@ -449,6 +481,12 @@
   function escucharMensajes(vivoId) { db.collection('timbre_vivo').doc(vivoId).collection('mensajes').orderBy('ts', 'desc').limit(1).onSnapshot(snap => { snap.forEach(doc => { const b = document.getElementById('bannerMsgVisitante'); if (b) { b.style.display = 'block'; b.textContent = doc.data().texto; } }); }); }
   async function tocar() {
     try{
+      const cfgOff = await db.collection('timbre_config').doc(casaId).get();
+      if(cfgOff.exists && cfgOff.data().timbreActivo === false){
+        document.getElementById('estado').textContent = '🔴 El dueño apagó el timbre - No molestar.';
+        alert('🔴 El dueño apagó su timbre, no lo molestes ahora.');
+        return;
+      }
       const cfg = await db.collection('timbre_config').doc(casaId).get();
       if(cfg.exists && cfg.data().lat){
         document.getElementById('estado').textContent = 'Verificando que estés en la puerta... activá GPS...';
