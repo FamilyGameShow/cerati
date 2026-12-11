@@ -189,6 +189,17 @@
   const firebaseConfig = { apiKey: "AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4", authDomain: "family-game-show.firebaseapp.com", projectId: "family-game-show", storageBucket: "family-game-show.appspot.com", messagingSenderId: "1093862512261", appId: "1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3" };
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore();
+  // ===== ARREGLO: SEGUNDO FIREBASE = AHI VOY, PARA QUE AHI-VOY VEA EL ESTADO =====
+  // timbre.html usaba family-game-show y ahi-voy.html usa ahi-voy-laplata, por eso nunca se veían.
+  // Ahora guardamos timbreActivo en LOS DOS.
+  const ahiVoyConfig = { apiKey: "AIzaSyCkHUBYGd7Kf1D5_JW8r-tF7sL_KmkxVFM", authDomain: "ahi-voy-laplata.firebaseapp.com", databaseURL: "https://ahi-voy-laplata-default-rtdb.firebaseio.com", projectId: "ahi-voy-laplata", storageBucket: "ahi-voy-laplata.firebasestorage.app", messagingSenderId: "562334741077", appId: "1:562334741077:web:0bf040ec518f5b1f1b1adc" };
+  let dbAhiVoy = null;
+  try{ const app2 = firebase.initializeApp(ahiVoyConfig, "ahiVoy"); dbAhiVoy = app2.firestore(); }catch(e){ dbAhiVoy = firebase.app("ahiVoy").firestore(); }
+  async function guardarEstadoEnAmbos(estado){
+    const payload = { timbreActivo: estado, actualizado: Date.now() };
+    try{ await db.collection('timbre_config').doc(casaId).set(payload, {merge:true}); }catch(e){}
+    try{ if(dbAhiVoy) await dbAhiVoy.collection('timbre_config').doc(casaId).set(payload, {merge:true}); }catch(e){}
+  }
   const ice = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
   const params = new URLSearchParams(location.search);
   const crear = params.get('crear');
@@ -208,13 +219,27 @@
   if (crear || sinParametros) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
 
   // ===== PRENDER / APAGAR TIMBRE DE VERDAD - BOTON VERDE / ROJO =====
-  let timbreActivo = true;
+  let timbreActivo = false;
   async function cargarEstadoTimbre(){
     try{
-      const doc = await db.collection('timbre_config').doc(casaId).get();
-      if(doc.exists && doc.data().timbreActivo === false){ timbreActivo = false; } else { timbreActivo = true; }
+      // Leemos de AHI-VOY primero, que es la fuente que lee ahi-voy.html
+      let docAhi = null;
+      try{ if(dbAhiVoy) docAhi = await dbAhiVoy.collection('timbre_config').doc(casaId).get(); }catch(e){}
+      let docViejo = null;
+      try{ docViejo = await db.collection('timbre_config').doc(casaId).get(); }catch(e){}
+      if(docAhi && docAhi.exists && typeof docAhi.data().timbreActivo === 'boolean'){
+        timbreActivo = docAhi.data().timbreActivo === true;
+      } else if(docViejo && docViejo.exists && typeof docViejo.data().timbreActivo === 'boolean'){
+        timbreActivo = docViejo.data().timbreActivo === true;
+        // Migramos ese valor viejo a Ahi Voy para que no se pierda
+        try{ if(dbAhiVoy) await dbAhiVoy.collection('timbre_config').doc(casaId).set({ timbreActivo: timbreActivo, actualizado: Date.now() }, {merge:true}); }catch(e){}
+      } else {
+        // Si nunca existió en ningún lado, arranca APAGADO como pediste
+        timbreActivo = false;
+        await guardarEstadoEnAmbos(false);
+      }
       actualizarBotonOnOff();
-    }catch(e){}
+    }catch(e){ actualizarBotonOnOff(); }
   }
   function actualizarBotonOnOff(){
     const btn = document.getElementById('btnOnOffTimbre');
@@ -232,7 +257,7 @@
   }
   async function cambiarOnOffTimbre(){
     timbreActivo = !timbreActivo;
-    await db.collection('timbre_config').doc(casaId).set({ timbreActivo: timbreActivo, actualizado: Date.now() }, {merge:true});
+    await guardarEstadoEnAmbos(timbreActivo);
     actualizarBotonOnOff();
     alert(timbreActivo ? 'Listo! Timbre prendido, ya te pueden tocar.' : 'Listo! Timbre apagado, nadie te molesta.');
   }
@@ -250,6 +275,7 @@
     if(el) el.textContent = 'Pidiendo ubicación... quedate en la puerta...';
     navigator.geolocation.getCurrentPosition(async (pos)=>{
       await db.collection('timbre_config').doc(casaId).set({ lat: pos.coords.latitude, lng: pos.coords.longitude, nombre: nombreCasa, actualizado: Date.now() }, {merge:true});
+      try{ if(dbAhiVoy) await dbAhiVoy.collection('timbre_config').doc(casaId).set({ lat: pos.coords.latitude, lng: pos.coords.longitude, nombre: nombreCasa, actualizado: Date.now() }, {merge:true}); }catch(e){}
       if(el) el.textContent = '✅ Ubicación guardada! Ahora solo se puede tocar estando en tu puerta (80m).';
       alert('Listo! Ubicación de tu puerta guardada. Ahora solo tocan los que están en la puerta.');
     }, ()=> alert('No pudimos tomar tu ubicación. Activá el GPS y probá de nuevo en la puerta.'), {enableHighAccuracy:true, timeout:10000});
@@ -481,8 +507,10 @@
   function escucharMensajes(vivoId) { db.collection('timbre_vivo').doc(vivoId).collection('mensajes').orderBy('ts', 'desc').limit(1).onSnapshot(snap => { snap.forEach(doc => { const b = document.getElementById('bannerMsgVisitante'); if (b) { b.style.display = 'block'; b.textContent = doc.data().texto; } }); }); }
   async function tocar() {
     try{
+      // Revisamos en LOS DOS proyectos, si en alguno está apagado, bloqueamos
       const cfgOff = await db.collection('timbre_config').doc(casaId).get();
-      if(cfgOff.exists && cfgOff.data().timbreActivo === false){
+      const cfgOff2 = dbAhiVoy ? await dbAhiVoy.collection('timbre_config').doc(casaId).get() : null;
+      if((cfgOff.exists && cfgOff.data().timbreActivo === false) || (cfgOff2 && cfgOff2.exists && cfgOff2.data().timbreActivo === false)){
         document.getElementById('estado').textContent = '🔴 El dueño apagó el timbre - No molestar.';
         alert('🔴 El dueño apagó su timbre, no lo molestes ahora.');
         return;
