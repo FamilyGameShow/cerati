@@ -25,6 +25,7 @@ input,select,textarea{padding:13px;border-radius:10px;border:1px solid #333;back
 button{background:#00f5d4;color:#000;border:0;padding:15px;border-radius:30px;font-weight:900;width:100%;cursor:pointer;margin-top:8px;font-size:15px}
 button.sec{background:#222;color:#fff;border:1px solid #444}
 button.gris{background:#333;color:#999}
+button.rojo{background:#ff4444;color:#fff}
 button.big{padding:22px;font-size:18px;border-radius:18px}
 button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-radius:18px}
 .perfil{background:#222;border:1px solid #444;border-radius:12px;padding:12px;margin:8px 0;text-align:left}
@@ -46,6 +47,9 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 .tilde{display:flex;align-items:center;gap:10px;background:#222;border:1px solid #444;border-radius:12px;padding:12px;margin:6px 0;cursor:pointer;text-align:left;font-size:15px}
 .tilde input{width:22px;height:22px;margin:0;accent-color:#00f5d4}
 .tilde.on{border-color:#00f5d4;background:#0a2e29}
+.foto-ficha{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #00f5d4;margin:0 auto 8px;display:block;background:#222}
+.foto-mini{width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;border:2px solid #00f5d4}
+.nombre-sin-foto{width:110px;height:110px;border-radius:50%;background:#00f5d4;color:#000;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;margin:0 auto 8px}
 </style>
 </head>
 <body>
@@ -62,7 +66,7 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <div class="card" id="vistaPedir" style="display:none">
 <div style="font-size:30px">🛒</div>
 <h1>Quiero <b>PEDIR</b></h1>
-<p>1. Rubro → 2. Qué necesitás → 3. Tildá cómo lo querés</p>
+<p>1. Rubro → 2. Tildá qué necesitás → 3. Tildá cómo lo querés</p>
 <div class="paso"><b>Paso 1 - ¿Qué rubro?</b><div class="grid" style="margin-top:8px" id="gridRubrosPedir"></div>
 <button class="sec" style="margin-top:8px" onclick="mostrarProponerRubro()">➕ NO ESTÁ MI RUBRO - PROPONER UNO NUEVO</button>
 <div id="boxProponerRubro" style="display:none;margin-top:8px">
@@ -70,7 +74,7 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <button onclick="enviarPropuestaRubro()">ENVIAR PROPUESTA →</button>
 <p style="font-size:12px">Queda en revisión. Si lo apruebo, aparece como botón gigante para todos.</p>
 </div></div>
-<div class="paso" id="paso2Pedir" style="display:none"><b>Paso 2 - ¿Qué necesitás?</b><div id="listaSubPedir" style="margin-top:8px"></div></div>
+<div class="paso" id="paso2Pedir" style="display:none"><b>Paso 2 - ¿Qué necesitás? Podés tildar varias</b><div id="listaSubPedir" style="margin-top:8px"></div></div>
 <div class="paso" id="paso3Pedir" style="display:none"><b>Paso 3 - ¿Cómo lo querés? Podés tildar varios</b>
 <label class="tilde"><input type="checkbox" id="pedirModLocal" onchange="aplicarFiltrosPedir()"> 🏠 En local</label>
 <label class="tilde"><input type="checkbox" id="pedirModCalle" onchange="aplicarFiltrosPedir()"> 🛒 En la calle / puesto</label>
@@ -103,22 +107,29 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <!-- FORM REGISTRO -->
 <div class="card" id="vistaForm" style="display:none">
 <h1>Registrarme para <b>OFRECER</b></h1>
-<p>1. Rubro → 2. Qué hacés → 3. Tildá dónde atendés</p>
+<p>1. Rubro → 2. Tildá todo lo que hacés → 3. Tildá dónde atendés → 4. Foto</p>
 <input id="fNombre" placeholder="Nombre del negocio / tu nombre">
 <div class="paso"><b>Paso 1 - Rubro</b><select id="fRubro" onchange="cambioRubroForm()"></select>
 <div id="boxOtroRubroForm" style="display:none;margin-top:8px">
 <input id="fOtroRubro" placeholder="¿Qué rubro es? Ej: Espiritismo">
 <p style="font-size:12px">Queda como propuesta. Si lo apruebo, se hace botón gigante.</p>
 </div></div>
-<div class="paso"><b>Paso 2 - ¿Qué hacés?</b><select id="fSub" onchange="cambioSubForm()"></select>
+<div class="paso"><b>Paso 2 - ¿Qué hacés? Tildá TODO lo que hacés</b><div id="listaSubForm"></div>
 <div id="boxOtroSubForm" style="display:none;margin-top:8px">
-<input id="fOtroSub" placeholder="¿Qué hacés? Ej: Limpieza de aura">
+<label class="tilde"><input type="checkbox" id="fOtroSubCheck" onchange="cambioSubForm()"> ➕ OTRO - PROPONER UNO NUEVO</label>
+<input id="fOtroSub" placeholder="¿Qué hacés? Ej: Limpieza de aura" style="display:none">
 <p style="font-size:12px">Queda como propuesta para sumar a este rubro.</p>
 </div></div>
 <div class="paso"><b>Paso 3 - ¿Dónde atendés? Tildá todo lo que hacés</b>
 <label class="tilde"><input type="checkbox" id="fModLocal"> 🏠 En local</label>
 <label class="tilde"><input type="checkbox" id="fModCalle"> 🛒 En la calle / puesto</label>
 <label class="tilde"><input type="checkbox" id="fModDomi"> 🛵 A domicilio / Delivery</label>
+</div>
+<div class="paso"><b>Paso 4 - Foto / Logo (opcional)</b>
+<p style="font-size:12px">Si no subís nada, queda tu nombre con la inicial. Se ve solo cuando abren tu ficha.</p>
+<input type="file" id="fFoto" accept="image/*" onchange="previewFoto(event)" style="text-align:left">
+<img id="previewFotoImg" style="display:none;width:90px;height:90px;border-radius:50%;object-fit:cover;margin:8px auto;border:3px solid #00f5d4">
+<p id="previewFotoTexto" style="font-size:12px"></p>
 </div>
 <input id="fAlias" placeholder="Alias: Ej: eltano.mp">
 <input id="fWhats" placeholder="WhatsApp: Ej: 549221...">
@@ -133,8 +144,9 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <div class="modal" id="modalFicha">
 <div class="box">
 <div style="text-align:right"><span onclick="cerrarFicha()" style="cursor:pointer;font-size:22px">✖️</span></div>
-<h2 id="fichaNombre"></h2><div id="fichaEstrellas"></div><p id="fichaSub"></p><p id="fichaDonde" style="color:#00f5d4"></p><p id="fichaEstado"></p><div id="fichaComentarios"></div>
-<button id="fichaBtnTimbre" onclick="irATimbre()">🔔 TOCAR TIMBRE</button>
+<div id="fichaFoto"></div>
+<h2 id="fichaNombre"></h2><div id="fichaEstrellas"></div><p id="fichaSub"></p><p id="fichaDonde" style="color:#00f5d4"></p><p id="fichaEstado"></p><p id="fichaEstadoTimbre" style="font-size:13px"></p><div id="fichaComentarios"></div>
+<button id="fichaBtnTimbre" onclick="irATimbre()">🔴 APAGADO POR AHORA</button>
 <button class="sec" id="fichaBtnWhats">💬 WHATSAPP</button>
 <button class="sec" id="fichaBtnAlias">💸 COPIAR ALIAS</button>
 <button class="sec" onclick="abrirPuntuarDesdeFicha()">⭐ PUNTUAR A ESTE NEGOCIO</button>
@@ -156,7 +168,6 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 const firebaseConfig = { apiKey: "AIzaSyCkHUBYGd7Kf1D5_JW8r-tF7sL_KmkxVFM", authDomain: "ahi-voy-laplata.firebaseapp.com", databaseURL: "https://ahi-voy-laplata-default-rtdb.firebaseio.com", projectId: "ahi-voy-laplata", storageBucket: "ahi-voy-laplata.firebasestorage.app", messagingSenderId: "562334741077", appId: "1:562334741077:web:0bf040ec518f5b1f1b1adc" };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-// ===== ARBOL DE RUBROS - VOS LO EDITAS ACA CUANDO APROBAS UNO NUEVO =====
 const ARBOL = {
   'AUTO': { icono:'🚕', subs:['Mecánico','Gomería','Lavadero','Electricista del auto'] },
   'BELLEZA': { icono:'💇', subs:['Peluquería','Manicura','Pedicura','Maquilladora','Barbería'] },
@@ -165,13 +176,12 @@ const ARBOL = {
   'BARRIO': { icono:'🛒', subs:['Kiosco','Verdulería','Panadería','Almacén'] },
   'COMIDA': { icono:'🍕', subs:['Tortas fritas','Pizzas','Empanadas','Milanesas','Tortas'] }
 };
-// Para aprobar un rubro nuevo: agregá una línea acá. Ej: 'ESPIRITISMO': { icono:'🔮', subs:['Lectura','Limpieza'] },
-let map = null, marcadores = [], filtroRubro = '', filtroSub = '', perfilesCache = {}, fichaActual = null, perfilAPuntuar = null, estrellasElegidas = 0, miPerfilId = null, miPerfilData = null, miDisponible = true;
+let map = null, marcadores = [], filtroRubro = '', filtrosSubPedir = [], perfilesCache = {}, fichaActual = null, perfilAPuntuar = null, estrellasElegidas = 0, miPerfilId = null, miPerfilData = null, miDisponible = true, fotoBase64 = '';
 function mostrarSolo(id){ ['vistaInicio','vistaPedir','vistaOfrecer','vistaForm'].forEach(v=>{ document.getElementById(v).style.display = (v===id ? 'block' : 'none'); }); }
 function volverInicio(){ mostrarSolo('vistaInicio'); }
 function renderRubrosPedir(){
   const grid = document.getElementById('gridRubrosPedir');
-  grid.innerHTML = Object.keys(ARBOL).map(r=>'<div class="cuadro '+(filtroRubro===r?'sel':'')+'" id="btnRubro-'+r+'" onclick="elegirRubroPedir(\''+r+'\')">'+ARBOL[r].icono+'<b>'+r+'</b></div>').join('');
+  grid.innerHTML = Object.keys(ARBOL).map(r=>'<div class="cuadro '+(filtroRubro===r?'sel':'')+'" onclick="elegirRubroPedir(\''+r+'\')">'+ARBOL[r].icono+'<b>'+r+'</b></div>').join('');
 }
 function irAPedir(){
   mostrarSolo('vistaPedir'); renderRubrosPedir();
@@ -187,14 +197,38 @@ function initForm(){
 function cambioRubroForm(){
   const rubro = document.getElementById('fRubro').value;
   document.getElementById('boxOtroRubroForm').style.display = rubro==='OTRO' ? 'block' : 'none';
-  const selSub = document.getElementById('fSub');
-  if(rubro==='OTRO'){ selSub.innerHTML = '<option value="OTRO">Escribí abajo qué hacés</option>'; }
-  else { selSub.innerHTML = ARBOL[rubro].subs.map(s=>'<option value="'+s+'">'+s+'</option>').join('') + '<option value="OTRO">➕ OTRO - PROPONER</option>'; }
+  const box = document.getElementById('listaSubForm');
+  if(rubro==='OTRO'){ box.innerHTML = '<p style="font-size:13px">Escribí abajo qué rubro es y qué hacés.</p>'; }
+  else { box.innerHTML = ARBOL[rubro].subs.map((s,i)=>'<label class="tilde"><input type="checkbox" class="subFormCheck" value="'+s+'" onchange="toggleTilde(this)"> '+s+'</label>').join(''); }
   cambioSubForm();
 }
+function toggleTilde(el){ el.closest('.tilde').classList.toggle('on', el.checked); }
 function cambioSubForm(){
-  const sub = document.getElementById('fSub').value;
-  document.getElementById('boxOtroSubForm').style.display = sub==='OTRO' ? 'block' : 'none';
+  const chk = document.getElementById('fOtroSubCheck');
+  document.getElementById('fOtroSub').style.display = (chk && chk.checked) ? 'block' : 'none';
+}
+function previewFoto(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const img = new Image();
+    img.onload = function(){
+      const c = document.createElement('canvas'); const max = 400; let w = img.width, h = img.height;
+      if(w > h){ if(w > max){ h = h*max/w; w = max; } } else { if(h > max){ w = w*max/h; h = max; } }
+      c.width = w; c.height = h; c.getContext('2d').drawImage(img,0,0,w,h);
+      fotoBase64 = c.toDataURL('image/jpeg', 0.75);
+      document.getElementById('previewFotoImg').src = fotoBase64; document.getElementById('previewFotoImg').style.display='block';
+      document.getElementById('previewFotoTexto').textContent = '✅ Foto lista. Se va a ver en tu ficha.';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function fotoHTML(d, grande){
+  if(d.foto) return '<img src="'+d.foto+'" class="'+(grande?'foto-ficha':'foto-mini')+'">';
+  const inicial = (d.nombre||'?').charAt(0).toUpperCase();
+  if(grande) return '<div class="nombre-sin-foto">'+inicial+'</div>';
+  return '<span style="display:inline-flex;width:44px;height:44px;border-radius:50%;background:#00f5d4;color:#000;align-items:center;justify-content:center;font-weight:900;margin-right:8px">'+inicial+'</span>';
 }
 function dondeTexto(d){
   let arr = [];
@@ -204,27 +238,31 @@ function dondeTexto(d){
   if(!arr.length) return '📍 Consultar dónde atiende';
   return arr.join(' • ');
 }
-// ===== PEDIR - PASOS =====
+function subsTexto(d){
+  if(d.subs && d.subs.length) return d.subs.join(' • ');
+  return d.sub || '';
+}
+// ===== PEDIR =====
 function elegirRubroPedir(r){
-  filtroRubro = r; filtroSub = '';
+  filtroRubro = r; filtrosSubPedir = [];
   document.getElementById('pedirModLocal').checked = false;
   document.getElementById('pedirModCalle').checked = false;
   document.getElementById('pedirModDomi').checked = false;
   renderRubrosPedir();
   document.getElementById('paso2Pedir').style.display = 'block';
   document.getElementById('paso3Pedir').style.display = 'block';
-  document.getElementById('listaSubPedir').innerHTML = ARBOL[r].subs.map(s=>'<span class="chip" onclick="elegirSubPedir(\''+s+'\',this)">'+s+'</span>').join('') + '<span class="chip" onclick="elegirSubPedir(\'\',this)">Ver todos en '+r+'</span>';
+  document.getElementById('listaSubPedir').innerHTML = ARBOL[r].subs.map(s=>'<label class="tilde" style="display:inline-flex;margin:4px"><input type="checkbox" value="'+s+'" onchange="toggleSubPedir(this)"> '+s+'</label>').join('');
   aplicarFiltrosPedir();
 }
-function elegirSubPedir(s, el){
-  filtroSub = s;
-  document.querySelectorAll('#listaSubPedir .chip').forEach(c=>c.classList.remove('sel'));
-  if(el) el.classList.add('sel');
+function toggleSubPedir(el){
+  el.closest('.tilde').classList.toggle('on', el.checked);
+  const v = el.value;
+  if(el.checked){ if(!filtrosSubPedir.includes(v)) filtrosSubPedir.push(v); } else { filtrosSubPedir = filtrosSubPedir.filter(x=>x!==v); }
   aplicarFiltrosPedir();
 }
 function aplicarFiltrosPedir(){ cargarMapa(); }
 function limpiarFiltrosPedir(){
-  filtroRubro=''; filtroSub='';
+  filtroRubro=''; filtrosSubPedir=[];
   document.getElementById('pedirModLocal').checked=false; document.getElementById('pedirModCalle').checked=false; document.getElementById('pedirModDomi').checked=false;
   document.getElementById('paso2Pedir').style.display='none'; document.getElementById('paso3Pedir').style.display='none';
   document.getElementById('rutaPedir').textContent=''; renderRubrosPedir(); cargarMapa();
@@ -254,7 +292,10 @@ async function cargarMapa(){
   snap.forEach(doc=>{
     const d = doc.data(); d._id = doc.id; perfilesCache[d._id]=d;
     if(filtroRubro && d.rubro !== filtroRubro) return;
-    if(filtroSub && d.sub !== filtroSub) return;
+    if(filtrosSubPedir.length){
+      const subsD = d.subs && d.subs.length ? d.subs : [d.sub];
+      if(!subsD.some(s=>filtrosSubPedir.includes(s))) return;
+    }
     if(hayFiltroMod){
       let ok = false;
       if(qLocal && d.modLocal) ok = true;
@@ -271,37 +312,50 @@ async function cargarMapa(){
   lista.sort((a,b)=>{ if(a.disponible===false && b.disponible!==false) return 1; if(b.disponible===false && a.disponible!==false) return -1; if(!a._cant && !b._cant) return 0; if(!a._cant) return 1; if(!b._cant) return -1; return b._prom - a._prom; });
   let ruta = '';
   if(filtroRubro) ruta += ARBOL[filtroRubro] ? ARBOL[filtroRubro].icono+' '+filtroRubro : filtroRubro;
-  if(filtroSub) ruta += ' > ' + filtroSub;
+  if(filtrosSubPedir.length) ruta += ' > ' + filtrosSubPedir.join(' + ');
   document.getElementById('rutaPedir').textContent = ruta ? 'Estás viendo: ' + ruta : '';
   let html='';
   lista.forEach(d=>{
     if(d.lat && d.lng){ const mk = L.marker([d.lat, d.lng]).addTo(map); mk.bindPopup('<b>'+d.nombre+'</b><br>'+estrellasHTML(d._prom,d._cant)+'<br>'+(d.disponible===false ? '🔴 PAUSADO EN AHÍ VOY' : '🟢 RECIBIENDO')); mk.on('click', ()=>abrirFicha(d._id)); marcadores.push(mk); }
     const cls = d.disponible===false ? ' perfil pausado' : ' perfil';
-    html += '<div class="'+cls+'"><b>'+d.nombre+' - '+d.sub+'</b> '+badgeHTML(d._prom,d._cant,d.disponible)+'<br><span>'+estrellasHTML(d._prom,d._cant)+'</span><br><span>'+d.rubro+' | '+dondeTexto(d)+'</span><br><span>Alias: '+d.alias+'</span><br><button onclick="abrirFicha(\''+d._id+'\')">👀 VER FICHA - TIMBRE / WHATSAPP / ALIAS</button></div>';
+    html += '<div class="'+cls+'">'+fotoHTML(d,false)+'<b>'+d.nombre+' - '+subsTexto(d)+'</b> '+badgeHTML(d._prom,d._cant,d.disponible)+'<br><span>'+estrellasHTML(d._prom,d._cant)+'</span><br><span>'+d.rubro+' | '+dondeTexto(d)+'</span><br><span>Alias: '+d.alias+'</span><br><button onclick="abrirFicha(\''+d._id+'\')">👀 VER FICHA - TIMBRE / WHATSAPP / ALIAS</button></div>';
   });
   if(!html){
-    if(filtroRubro || filtroSub || hayFiltroMod) html='<div style="background:#222;border:1px dashed #666;border-radius:12px;padding:16px"><b>😕 Nadie disponible en '+ (filtroSub || filtroRubro || 'este filtro') +' por ahora</b><br><span style="color:#aaa;font-size:13px">Probá sacando algún tilde o elegí otro sub-rubro.</span></div>';
+    if(filtroRubro || filtrosSubPedir.length || hayFiltroMod) html='<div style="background:#222;border:1px dashed #666;border-radius:12px;padding:16px"><b>😕 Nadie disponible en '+ (filtrosSubPedir.join(' + ') || filtroRubro || 'este filtro') +' por ahora</b><br><span style="color:#aaa;font-size:13px">Probá sacando algún tilde o elegí otro sub-rubro.</span></div>';
     else html='<p>No hay nadie todavía.</p>';
   }
   document.getElementById('listaPerfiles').innerHTML = html;
   document.getElementById('estadoMapa').textContent = 'Hay '+lista.length+' negocios con ese filtro.';
 }
-function abrirFicha(id){
+// ===== FICHA - BOTON TIMBRE ROJO POR DEFECTO, CONSULTA SI ESTA PRENDIDO DE VERDAD =====
+async function abrirFicha(id){
   const d = perfilesCache[id]; if(!d) return; fichaActual = d;
+  document.getElementById('fichaFoto').innerHTML = fotoHTML(d,true);
   document.getElementById('fichaNombre').textContent = d.nombre;
   document.getElementById('fichaEstrellas').innerHTML = estrellasHTML(d._prom,d._cant) + ' ' + badgeHTML(d._prom,d._cant,d.disponible);
-  document.getElementById('fichaSub').textContent = d.rubro + ' - ' + d.sub;
+  document.getElementById('fichaSub').textContent = d.rubro + ' - ' + subsTexto(d);
   document.getElementById('fichaDonde').textContent = dondeTexto(d);
   document.getElementById('fichaEstado').innerHTML = d.disponible===false ? '<b style="color:#ff4444">🔴 PAUSADO EN AHÍ VOY - No recibe pedidos por acá. Dejale WhatsApp. Su timbre de la puerta sigue andando.</b>' : '<b style="color:#00c853">🟢 ESTÁ RECIBIENDO PEDIDOS POR AHÍ VOY</b>';
   let comHtml = '<h3 style="margin-top:10px;font-size:14px;text-align:left">Comentarios:</h3>';
   if(d._comentarios && d._comentarios.length){ d._comentarios.slice(-3).reverse().forEach(c=>{ comHtml += '<div class="comentario">' + '★'.repeat(c.estrellas) + '☆'.repeat(5-c.estrellas) + ' <b>'+(c.quien||'Anónimo')+'</b><br>'+(c.comentario||'Sin comentario')+'</div>'; }); } else comHtml += '<p style="text-align:left;font-size:13px">Todavía sin comentarios.</p>';
   document.getElementById('fichaComentarios').innerHTML = comHtml;
   const btnT = document.getElementById('fichaBtnTimbre');
-  if(d.disponible===false){ btnT.textContent = '🔴 PAUSADO EN AHÍ VOY - NO SE PUEDE TOCAR POR ACÁ'; btnT.className = 'gris'; btnT.disabled = true; } else { btnT.textContent = '🔔 TOCAR TIMBRE - HABLAR AHORA'; btnT.className = ''; btnT.disabled = false; }
+  const txtTimbre = document.getElementById('fichaEstadoTimbre');
+  // POR DEFECTO ROJO - hasta que confirmemos que el vendedor lo tiene prendido
+  btnT.textContent = '🔴 APAGADO POR AHORA - EL VENDEDOR NO TIENE EL TIMBRE PRENDIDO'; btnT.className = 'rojo'; btnT.disabled = true;
+  txtTimbre.innerHTML = 'Consultando si el timbre está prendido...';
   document.getElementById('fichaBtnWhats').onclick = ()=>{ window.open('https://wa.me/'+d.whats, '_blank'); };
   document.getElementById('fichaBtnAlias').onclick = ()=>{ navigator.clipboard.writeText(d.alias).then(()=>alert('Alias copiado: '+d.alias)); };
   document.getElementById('fichaBtnAlias').textContent = '💸 COPIAR ALIAS: ' + d.alias;
   document.getElementById('modalFicha').style.display='flex';
+  // Consultar de verdad si el timbre está prendido en timbre.html
+  try{
+    const cfg = await db.collection('timbre_config').doc(d.casaId).get();
+    const prendido = cfg.exists && cfg.data().timbreActivo === true;
+    if(d.disponible===false){ btnT.textContent = '🔴 PAUSADO EN AHÍ VOY - NO SE PUEDE TOCAR POR ACÁ'; btnT.className = 'gris'; btnT.disabled = true; txtTimbre.textContent = 'Pausó pedidos en Ahí Voy.'; }
+    else if(prendido){ btnT.textContent = '🔔 TOCAR TIMBRE - HABLAR AHORA'; btnT.className = ''; btnT.disabled = false; txtTimbre.innerHTML = '<b style="color:#00c853">🟢 Timbre prendido ahora mismo, te va a atender.</b>'; }
+    else { btnT.textContent = '🔴 APAGADO POR AHORA - NO MOLESTAR'; btnT.className = 'rojo'; btnT.disabled = true; txtTimbre.innerHTML = 'El vendedor no tiene el timbre prendido en este momento. Dejale WhatsApp.'; }
+  }catch(e){ txtTimbre.textContent = 'No pudimos verificar si está prendido, dejale WhatsApp.'; }
 }
 function cerrarFicha(){ document.getElementById('modalFicha').style.display='none'; }
 function irATimbre(){ if(!fichaActual) return; location.href = 'timbre.html?casa='+encodeURIComponent(fichaActual.casaId)+'&dueno='+encodeURIComponent(fichaActual.nombre); }
@@ -313,16 +367,20 @@ async function enviarPuntuacion(){ if(!estrellasElegidas){ alert('Tocá las estr
 function usarMiUbicacion(){ navigator.geolocation.getCurrentPosition(pos=>{ document.getElementById('fLat').value = pos.coords.latitude; document.getElementById('fLng').value = pos.coords.longitude; alert('Ubicación lista'); }, ()=>alert('Tenés que permitir ubicación')); }
 async function guardarPerfil(){
   const rubroSel = document.getElementById('fRubro').value;
-  const subSel = document.getElementById('fSub').value;
-  let rubroFinal = rubroSel, subFinal = subSel, esPropuesta = false, propuestaTexto = '';
+  let subsElegidos = [];
+  document.querySelectorAll('.subFormCheck:checked').forEach(c=>subsElegidos.push(c.value));
+  let rubroFinal = rubroSel, esPropuesta = false, propuestaTexto = '';
   if(rubroSel==='OTRO'){ rubroFinal = 'PROPUESTO'; propuestaTexto = document.getElementById('fOtroRubro').value.trim(); esPropuesta = true; if(!propuestaTexto){ alert('Escribí qué rubro es, ej: Espiritismo'); return; } }
-  if(subSel==='OTRO'){ propuestaTexto = (propuestaTexto ? propuestaTexto + ' - ' : '') + document.getElementById('fOtroSub').value.trim(); if(!document.getElementById('fOtroSub').value.trim()){ alert('Escribí qué hacés'); return; } }
-  const data = { nombre: document.getElementById('fNombre').value.trim(), rubro: rubroFinal, sub: subSel==='OTRO' ? document.getElementById('fOtroSub').value.trim() : subFinal, alias: document.getElementById('fAlias').value.trim(), whats: document.getElementById('fWhats').value.trim(), casaId: document.getElementById('fCasaId').value.trim().toLowerCase(), lat: parseFloat(document.getElementById('fLat').value) || null, lng: parseFloat(document.getElementById('fLng').value) || null, modLocal: document.getElementById('fModLocal').checked, modCalle: document.getElementById('fModCalle').checked, modDomi: document.getElementById('fModDomi').checked, activo: false, disponible: true, creado: Date.now() };
+  const otroChk = document.getElementById('fOtroSubCheck');
+  let otroSubTexto = '';
+  if(otroChk && otroChk.checked){ otroSubTexto = document.getElementById('fOtroSub').value.trim(); if(!otroSubTexto){ alert('Escribí qué hacés en Otro'); return; } subsElegidos.push(otroSubTexto); propuestaTexto = (propuestaTexto ? propuestaTexto + ' - ' : '') + otroSubTexto; }
+  if(!subsElegidos.length){ alert('Tildá al menos qué hacés: Peluquería, Manicura, etc. Podés tildar varias.'); return; }
+  const data = { nombre: document.getElementById('fNombre').value.trim(), rubro: rubroFinal, sub: subsElegidos[0], subs: subsElegidos, foto: fotoBase64 || '', alias: document.getElementById('fAlias').value.trim(), whats: document.getElementById('fWhats').value.trim(), casaId: document.getElementById('fCasaId').value.trim().toLowerCase(), lat: parseFloat(document.getElementById('fLat').value) || null, lng: parseFloat(document.getElementById('fLng').value) || null, modLocal: document.getElementById('fModLocal').checked, modCalle: document.getElementById('fModCalle').checked, modDomi: document.getElementById('fModDomi').checked, activo: false, disponible: true, creado: Date.now() };
   if(!data.nombre || !data.casaId){ alert('Falta nombre y casaId'); return; }
   if(!data.lat){ alert('Apretá USAR MI UBICACIÓN'); return; }
   if(!data.modLocal && !data.modCalle && !data.modDomi){ alert('Tildá al menos dónde atendés: En local / En la calle / A domicilio'); return; }
   await db.collection('ahi_voy_perfiles').add(data);
-  if(esPropuesta || subSel==='OTRO'){ await db.collection('ahi_voy_propuestas').add({ tipo: rubroSel==='OTRO' ? 'RUBRO' : 'SUBRUBRO', texto: propuestaTexto, rubroPadre: rubroSel==='OTRO' ? '' : rubroSel, estado:'pendiente', creado: Date.now(), perfilNombre: data.nombre }); alert('Guardado! Y tu propuesta "'+propuestaTexto+'" quedó en revisión. Cuando la apruebe, se hace botón.'); }
+  if(esPropuesta || (otroChk && otroChk.checked)){ await db.collection('ahi_voy_propuestas').add({ tipo: rubroSel==='OTRO' ? 'RUBRO' : 'SUBRUBRO', texto: propuestaTexto, rubroPadre: rubroSel==='OTRO' ? '' : rubroSel, estado:'pendiente', creado: Date.now(), perfilNombre: data.nombre }); alert('Guardado! Y tu propuesta "'+propuestaTexto+'" quedó en revisión. Cuando la apruebe, se hace botón.'); }
   else alert('Guardado! Ponelo activo en Firebase para que aparezca.');
   irAOfrecer();
 }
@@ -332,7 +390,7 @@ async function buscarMiPerfil(){
   const snap = await db.collection('ahi_voy_perfiles').where('casaId','==',casaId).get();
   if(snap.empty){ alert('No encontré ningún perfil con ese casaId. Registrate primero abajo.'); return; }
   const doc = snap.docs[0]; const d = doc.data(); miPerfilId = doc.id; miPerfilData = d; miDisponible = d.disponible !== false;
-  document.getElementById('vNombre').textContent = d.nombre + ' - ' + d.sub;
+  document.getElementById('vNombre').textContent = d.nombre + ' - ' + subsTexto(d);
   document.getElementById('panelVendedor').style.display='block';
   const ratingsSnap = await db.collection('ahi_voy_puntuaciones').where('perfilId','==',miPerfilId).get();
   let votos = []; ratingsSnap.forEach(rd=>votos.push(rd.data())); let prom = votos.length ? votos.reduce((a,b)=>a+b.estrellas,0)/votos.length : 0;
