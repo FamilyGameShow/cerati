@@ -15,7 +15,7 @@ body{font-family:system-ui;background:#000;color:#fff;padding:12px;display:flex;
 h1{font-size:26px} h1 b{color:#00f5d4}
 h2{font-size:20px;margin:10px 0}
 p{color:#aaa;font-size:14px;margin:8px 0 12px;line-height:1.4}
-#map{height:300px;width:100%;border-radius:14px;margin:10px 0;border:1px solid #333}
+#map{height:340px;width:100%;border-radius:14px;margin:10px 0;border:1px solid #333}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cuadro{background:#222;border:1px solid #444;border-radius:14px;padding:14px;cursor:pointer}
 .cuadro.sel{background:#00f5d4;color:#000;border-color:#00f5d4}
@@ -50,6 +50,12 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 .foto-ficha{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #00f5d4;margin:0 auto 8px;display:block;background:#222}
 .foto-mini{width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;border:2px solid #00f5d4}
 .nombre-sin-foto{width:110px;height:110px;border-radius:50%;background:#00f5d4;color:#000;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;margin:0 auto 8px}
+.modo-card{background:#222;border:1px solid #444;border-radius:12px;padding:12px;margin:6px 0;cursor:pointer;text-align:left}
+.modo-card.sel{border-color:#00f5d4;background:#0a2e29}
+.modo-card b{font-size:15px}
+.modo-card span{font-size:12px;color:#aaa;display:block}
+.leyenda{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.leyenda span{font-size:11px;background:#222;border:1px solid #444;padding:5px 9px;border-radius:20px}
 </style>
 </head>
 <body>
@@ -81,6 +87,7 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <label class="tilde"><input type="checkbox" id="pedirModDomi" onchange="aplicarFiltrosPedir()"> 🛵 A domicilio / Delivery</label>
 </div>
 <p id="rutaPedir" style="color:#00f5d4;font-weight:800"></p>
+<div class="leyenda"><span>📌 Local fijo</span><span>🚕 Taxi en movimiento</span><span>🚲 En bici + círculo</span><span>🧁 Reparto + círculo</span></div>
 <div id="map"></div>
 <p id="estadoMapa" style="font-size:12px">Elegí rubro para ver el mapa.</p>
 <button class="sec" onclick="limpiarFiltrosPedir()">🔄 LIMPIAR Y VER TODOS</button>
@@ -95,8 +102,9 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <input id="vCasaId" placeholder="Tu casaId: Ej: casa-pajarito-123">
 <button onclick="buscarMiPerfil()">🔍 VER MI NEGOCIO</button>
 <div id="panelVendedor" style="display:none">
-<div class="stat"><h2 id="vNombre"></h2><p id="vEstrellas"></p><p id="vEstadoTexto"></p><p id="vDonde" style="font-size:13px;color:#00f5d4"></p></div>
+<div class="stat"><h2 id="vNombre"></h2><p id="vEstrellas"></p><p id="vEstadoTexto"></p><p id="vDonde" style="font-size:13px;color:#00f5d4"></p><p id="vUbicacionTexto" style="font-size:13px"></p></div>
 <button id="btnSwitch" class="switch on" onclick="cambiarDisponible()">🟢 ESTOY RECIBIENDO PEDIDOS</button>
+<p id="textoGPSVivo" style="font-size:12px;color:#aaa"></p>
 <div class="stat" style="text-align:left"><b>Mis últimos comentarios:</b><div id="vComentarios"></div></div>
 <button class="sec" onclick="copiarLinkMiTimbre()">🔗 COPIAR LINK DE MI TIMBRE</button>
 </div>
@@ -107,7 +115,7 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <!-- FORM REGISTRO -->
 <div class="card" id="vistaForm" style="display:none">
 <h1>Registrarme para <b>OFRECER</b></h1>
-<p>1. Rubro → 2. Tildá todo lo que hacés → 3. Tildá dónde atendés → 4. Foto</p>
+<p>1. Rubro → 2. Qué hacés → 3. Dónde → 4. Cómo te moves → 5. Foto</p>
 <input id="fNombre" placeholder="Nombre del negocio / tu nombre">
 <div class="paso"><b>Paso 1 - Rubro</b><select id="fRubro" onchange="cambioRubroForm()"></select>
 <div id="boxOtroRubroForm" style="display:none;margin-top:8px">
@@ -118,14 +126,25 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <div id="boxOtroSubForm" style="display:none;margin-top:8px">
 <label class="tilde"><input type="checkbox" id="fOtroSubCheck" onchange="cambioSubForm()"> ➕ OTRO - PROPONER UNO NUEVO</label>
 <input id="fOtroSub" placeholder="¿Qué hacés? Ej: Limpieza de aura" style="display:none">
-<p style="font-size:12px">Queda como propuesta para sumar a este rubro.</p>
 </div></div>
 <div class="paso"><b>Paso 3 - ¿Dónde atendés? Tildá todo lo que hacés</b>
 <label class="tilde"><input type="checkbox" id="fModLocal"> 🏠 En local</label>
 <label class="tilde"><input type="checkbox" id="fModCalle"> 🛒 En la calle / puesto</label>
 <label class="tilde"><input type="checkbox" id="fModDomi"> 🛵 A domicilio / Delivery</label>
 </div>
-<div class="paso"><b>Paso 4 - Foto / Logo (opcional)</b>
+<div class="paso"><b>Paso 4 - ¿Cómo te movés? Elegí UNO</b>
+<div class="modo-card sel" id="modo-local" onclick="elegirModoUbicacion('local')"><b>📌 LOCAL FIJO</b><span>Kiosco, peluquería, panadería. El pin queda fijo, no se mueve.</span></div>
+<div class="modo-card" id="modo-taxi" onclick="elegirModoUbicacion('taxi')"><b>🚕 TAXI / REMIS / FLETE - PUNTITO EN MOVIMIENTO</b><span>Sin círculo. Vas a donde te llamen. Solo se te ve cuando estás en verde.</span></div>
+<div class="modo-card" id="modo-bici" onclick="elegirModoUbicacion('bici')"><b>🚲 ANDO EN BICI POR EL BARRIO</b><span>Corta pasto, etc. Puntito en movimiento + círculo de hasta dónde llegás.</span></div>
+<div class="modo-card" id="modo-reparto" onclick="elegirModoUbicacion('reparto')"><b>🧁 REPARTO EN ZONA</b><span>Budines, tortas, etc. Puntito en movimiento + círculo de tu zona de reparto. No muestra tu casa exacta.</span></div>
+<div id="boxRadio" style="display:none;margin-top:10px">
+<b>¿Cuántas cuadras a la redonda llegás?</b>
+<select id="fRadioCuadras"><option value="5">5 cuadras</option><option value="10" selected>10 cuadras - recomendado</option><option value="15">15 cuadras</option><option value="20">20 cuadras</option><option value="30">30 cuadras - toda La Plata</option></select>
+<input id="fZonaTexto" placeholder="¿En qué zona? Ej: Villa Elvira, Los Hornos">
+<p style="font-size:12px">El círculo se dibuja alrededor de donde estás ahora. Si te movés, el círculo te sigue.</p>
+</div>
+</div>
+<div class="paso"><b>Paso 5 - Foto / Logo (opcional)</b>
 <p style="font-size:12px">Si no subís nada, queda tu nombre con la inicial. Se ve solo cuando abren tu ficha.</p>
 <input type="file" id="fFoto" accept="image/*" onchange="previewFoto(event)" style="text-align:left">
 <img id="previewFotoImg" style="display:none;width:90px;height:90px;border-radius:50%;object-fit:cover;margin:8px auto;border:3px solid #00f5d4">
@@ -136,7 +155,8 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <input id="fCasaId" placeholder="Tu casaId de TIMBRE">
 <input id="fLat" placeholder="Latitud" readonly>
 <input id="fLng" placeholder="Longitud" readonly>
-<button class="sec" onclick="usarMiUbicacion()">📍 USAR MI UBICACIÓN</button>
+<button class="sec" onclick="usarMiUbicacion()">📍 USAR MI UBICACIÓN AHORA</button>
+<p style="font-size:12px">Si sos local, es tu local. Si sos en movimiento, es tu punto de arranque. Después el puntito se mueve solo.</p>
 <button onclick="guardarPerfil()">GUARDAR Y FIGURAR →</button>
 <button class="sec" onclick="irAOfrecer()">← Volver</button>
 </div>
@@ -145,7 +165,7 @@ button.big2{background:#FFD700;color:#000;padding:22px;font-size:18px;border-rad
 <div class="box">
 <div style="text-align:right"><span onclick="cerrarFicha()" style="cursor:pointer;font-size:22px">✖️</span></div>
 <div id="fichaFoto"></div>
-<h2 id="fichaNombre"></h2><div id="fichaEstrellas"></div><p id="fichaSub"></p><p id="fichaDonde" style="color:#00f5d4"></p><p id="fichaEstado"></p><p id="fichaEstadoTimbre" style="font-size:13px"></p><div id="fichaComentarios"></div>
+<h2 id="fichaNombre"></h2><div id="fichaEstrellas"></div><p id="fichaSub"></p><p id="fichaDonde" style="color:#00f5d4"></p><p id="fichaUbicacion"></p><p id="fichaEstado"></p><p id="fichaEstadoTimbre" style="font-size:13px"></p><div id="fichaComentarios"></div>
 <button id="fichaBtnTimbre" onclick="irATimbre()">🔴 APAGADO POR AHORA</button>
 <button class="sec" id="fichaBtnWhats">💬 WHATSAPP</button>
 <button class="sec" id="fichaBtnAlias">💸 COPIAR ALIAS</button>
@@ -176,7 +196,7 @@ const ARBOL = {
   'BARRIO': { icono:'🛒', subs:['Kiosco','Verdulería','Panadería','Almacén'] },
   'COMIDA': { icono:'🍕', subs:['Tortas fritas','Pizzas','Empanadas','Milanesas','Tortas'] }
 };
-let map = null, marcadores = [], filtroRubro = '', filtrosSubPedir = [], perfilesCache = {}, fichaActual = null, perfilAPuntuar = null, estrellasElegidas = 0, miPerfilId = null, miPerfilData = null, miDisponible = true, fotoBase64 = '';
+let map = null, marcadores = [], circulos = [], filtroRubro = '', filtrosSubPedir = [], perfilesCache = {}, fichaActual = null, perfilAPuntuar = null, estrellasElegidas = 0, miPerfilId = null, miPerfilData = null, miDisponible = true, fotoBase64 = '', modoUbicacionSel = 'local', watchIdGPS = null;
 function mostrarSolo(id){ ['vistaInicio','vistaPedir','vistaOfrecer','vistaForm'].forEach(v=>{ document.getElementById(v).style.display = (v===id ? 'block' : 'none'); }); }
 function volverInicio(){ mostrarSolo('vistaInicio'); }
 function renderRubrosPedir(){
@@ -189,9 +209,16 @@ function irAPedir(){
 }
 function irAOfrecer(){ mostrarSolo('vistaOfrecer'); }
 function mostrarForm(){ mostrarSolo('vistaForm'); initForm(); }
+function elegirModoUbicacion(modo){
+  modoUbicacionSel = modo;
+  document.querySelectorAll('.modo-card').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('modo-'+modo).classList.add('sel');
+  document.getElementById('boxRadio').style.display = (modo==='bici' || modo==='reparto') ? 'block' : 'none';
+}
 function initForm(){
   const sel = document.getElementById('fRubro');
   sel.innerHTML = Object.keys(ARBOL).map(r=>'<option value="'+r+'">'+ARBOL[r].icono+' '+r+'</option>').join('') + '<option value="OTRO">➕ OTRO RUBRO - PROPONER UNO NUEVO</option>';
+  elegirModoUbicacion('local');
   cambioRubroForm();
 }
 function cambioRubroForm(){
@@ -242,6 +269,19 @@ function subsTexto(d){
   if(d.subs && d.subs.length) return d.subs.join(' • ');
   return d.sub || '';
 }
+function ubicacionTexto(d){
+  if(!d.modoUbicacion || d.modoUbicacion==='local') return '📌 Local fijo - está acá siempre';
+  if(d.modoUbicacion==='taxi') return '🚕 En movimiento ahora - puntito en vivo, va a donde lo llamen';
+  if(d.modoUbicacion==='bici') return '🚲 Anda en bici por el barrio - círculo de '+(d.radioCuadras||10)+' cuadras a la redonda. Si estás dentro del círculo, llega.';
+  if(d.modoUbicacion==='reparto') return '🧁 Reparto en zona '+(d.zonaTexto? d.zonaTexto+' - ':'')+' - círculo de '+(d.radioCuadras||10)+' cuadras. Anda repartiendo ahora.';
+  return '';
+}
+function iconoPorModo(d){
+  if(d.modoUbicacion==='taxi') return '🚕';
+  if(d.modoUbicacion==='bici') return '🚲';
+  if(d.modoUbicacion==='reparto') return '🧁';
+  return '📌';
+}
 // ===== PEDIR =====
 function elegirRubroPedir(r){
   filtroRubro = r; filtrosSubPedir = [];
@@ -280,6 +320,7 @@ function badgeHTML(promedio, cant, disponible){ if(disponible === false) return 
 async function cargarMapa(){
   if(!map) return;
   marcadores.forEach(m=>map.removeLayer(m)); marcadores=[];
+  circulos.forEach(c=>map.removeLayer(c)); circulos=[];
   const snap = await db.collection('ahi_voy_perfiles').where('activo','==',true).get();
   const ratingsSnap = await db.collection('ahi_voy_puntuaciones').get();
   let ratingsPorPerfil = {};
@@ -307,6 +348,12 @@ async function cargarMapa(){
     d._prom = votos.length ? votos.reduce((a,b)=>a+b.estrellas,0)/votos.length : 0;
     d._cant = votos.length; d._comentarios = votos;
     if(d.disponible === undefined) d.disponible = true;
+    // Ubicación en vivo: si es móvil y mandó GPS hace menos de 5 min, usamos esa, si no, la fija
+    let latUso = d.lat, lngUso = d.lng;
+    if(d.modoUbicacion && d.modoUbicacion!=='local' && d.vivoLat && d.vivoLng && d.vivoActualizado && (Date.now() - d.vivoActualizado < 5*60*1000)){
+      latUso = d.vivoLat; lngUso = d.vivoLng; d._enVivo = true;
+    }
+    d._latUso = latUso; d._lngUso = lngUso;
     lista.push(d);
   });
   lista.sort((a,b)=>{ if(a.disponible===false && b.disponible!==false) return 1; if(b.disponible===false && a.disponible!==false) return -1; if(!a._cant && !b._cant) return 0; if(!a._cant) return 1; if(!b._cant) return -1; return b._prom - a._prom; });
@@ -316,9 +363,21 @@ async function cargarMapa(){
   document.getElementById('rutaPedir').textContent = ruta ? 'Estás viendo: ' + ruta : '';
   let html='';
   lista.forEach(d=>{
-    if(d.lat && d.lng){ const mk = L.marker([d.lat, d.lng]).addTo(map); mk.bindPopup('<b>'+d.nombre+'</b><br>'+estrellasHTML(d._prom,d._cant)+'<br>'+(d.disponible===false ? '🔴 PAUSADO EN AHÍ VOY' : '🟢 RECIBIENDO')); mk.on('click', ()=>abrirFicha(d._id)); marcadores.push(mk); }
+    if(d._latUso && d._lngUso){
+      // Círculo para bici y reparto
+      if((d.modoUbicacion==='bici' || d.modoUbicacion==='reparto') && d.disponible!==false){
+        const radioMetros = (d.radioCuadras||10) * 100; // 1 cuadra ~ 100m
+        const color = d.modoUbicacion==='bici' ? '#00c853' : '#ff6ec4';
+        const circ = L.circle([d._latUso, d._lngUso], { radius: radioMetros, color: color, fillColor: color, fillOpacity: 0.12, weight: 2, dashArray: '6,6' }).addTo(map);
+        circ.bindPopup('<b>'+d.nombre+'</b><br>'+ubicacionTexto(d));
+        circulos.push(circ);
+      }
+      const mk = L.marker([d._latUso, d._lngUso]).addTo(map);
+      mk.bindPopup('<b>'+iconoPorModo(d)+' '+d.nombre+'</b><br>'+estrellasHTML(d._prom,d._cant)+'<br>'+ubicacionTexto(d)+'<br>'+(d.disponible===false ? '🔴 PAUSADO' : '🟢 RECIBIENDO'));
+      mk.on('click', ()=>abrirFicha(d._id)); marcadores.push(mk);
+    }
     const cls = d.disponible===false ? ' perfil pausado' : ' perfil';
-    html += '<div class="'+cls+'">'+fotoHTML(d,false)+'<b>'+d.nombre+' - '+subsTexto(d)+'</b> '+badgeHTML(d._prom,d._cant,d.disponible)+'<br><span>'+estrellasHTML(d._prom,d._cant)+'</span><br><span>'+d.rubro+' | '+dondeTexto(d)+'</span><br><span>Alias: '+d.alias+'</span><br><button onclick="abrirFicha(\''+d._id+'\')">👀 VER FICHA - TIMBRE / WHATSAPP / ALIAS</button></div>';
+    html += '<div class="'+cls+'">'+fotoHTML(d,false)+'<b>'+iconoPorModo(d)+' '+d.nombre+' - '+subsTexto(d)+'</b> '+badgeHTML(d._prom,d._cant,d.disponible)+'<br><span>'+estrellasHTML(d._prom,d._cant)+'</span><br><span>'+d.rubro+' | '+dondeTexto(d)+'</span><br><span style="font-size:12px;color:#00f5d4">'+ubicacionTexto(d)+(d._enVivo?' • 📡 EN VIVO AHORA':'')+'</span><br><span>Alias: '+d.alias+'</span><br><button onclick="abrirFicha(\''+d._id+'\')">👀 VER FICHA - TIMBRE / WHATSAPP / ALIAS</button></div>';
   });
   if(!html){
     if(filtroRubro || filtrosSubPedir.length || hayFiltroMod) html='<div style="background:#222;border:1px dashed #666;border-radius:12px;padding:16px"><b>😕 Nadie disponible en '+ (filtrosSubPedir.join(' + ') || filtroRubro || 'este filtro') +' por ahora</b><br><span style="color:#aaa;font-size:13px">Probá sacando algún tilde o elegí otro sub-rubro.</span></div>';
@@ -326,8 +385,11 @@ async function cargarMapa(){
   }
   document.getElementById('listaPerfiles').innerHTML = html;
   document.getElementById('estadoMapa').textContent = 'Hay '+lista.length+' negocios con ese filtro.';
+  // Refrescar puntitos en vivo cada 30 seg mientras estás en PEDIR
+  if(window._timerMapa) clearTimeout(window._timerMapa);
+  window._timerMapa = setTimeout(()=>{ if(document.getElementById('vistaPedir').style.display!=='none') cargarMapa(); }, 30000);
 }
-// ===== FICHA - BOTON TIMBRE ROJO POR DEFECTO, CONSULTA SI ESTA PRENDIDO DE VERDAD =====
+// ===== FICHA =====
 async function abrirFicha(id){
   const d = perfilesCache[id]; if(!d) return; fichaActual = d;
   document.getElementById('fichaFoto').innerHTML = fotoHTML(d,true);
@@ -335,20 +397,19 @@ async function abrirFicha(id){
   document.getElementById('fichaEstrellas').innerHTML = estrellasHTML(d._prom,d._cant) + ' ' + badgeHTML(d._prom,d._cant,d.disponible);
   document.getElementById('fichaSub').textContent = d.rubro + ' - ' + subsTexto(d);
   document.getElementById('fichaDonde').textContent = dondeTexto(d);
-  document.getElementById('fichaEstado').innerHTML = d.disponible===false ? '<b style="color:#ff4444">🔴 PAUSADO EN AHÍ VOY - No recibe pedidos por acá. Dejale WhatsApp. Su timbre de la puerta sigue andando.</b>' : '<b style="color:#00c853">🟢 ESTÁ RECIBIENDO PEDIDOS POR AHÍ VOY</b>';
+  document.getElementById('fichaUbicacion').innerHTML = '<b>'+ubicacionTexto(d)+'</b>' + (d._enVivo ? '<br><span style="color:#00c853">📡 Se está moviendo ahora mismo</span>' : '');
+  document.getElementById('fichaEstado').innerHTML = d.disponible===false ? '<b style="color:#ff4444">🔴 PAUSADO EN AHÍ VOY - No recibe pedidos por acá. Dejale WhatsApp.</b>' : '<b style="color:#00c853">🟢 ESTÁ RECIBIENDO PEDIDOS POR AHÍ VOY</b>';
   let comHtml = '<h3 style="margin-top:10px;font-size:14px;text-align:left">Comentarios:</h3>';
   if(d._comentarios && d._comentarios.length){ d._comentarios.slice(-3).reverse().forEach(c=>{ comHtml += '<div class="comentario">' + '★'.repeat(c.estrellas) + '☆'.repeat(5-c.estrellas) + ' <b>'+(c.quien||'Anónimo')+'</b><br>'+(c.comentario||'Sin comentario')+'</div>'; }); } else comHtml += '<p style="text-align:left;font-size:13px">Todavía sin comentarios.</p>';
   document.getElementById('fichaComentarios').innerHTML = comHtml;
   const btnT = document.getElementById('fichaBtnTimbre');
   const txtTimbre = document.getElementById('fichaEstadoTimbre');
-  // POR DEFECTO ROJO - hasta que confirmemos que el vendedor lo tiene prendido
   btnT.textContent = '🔴 APAGADO POR AHORA - EL VENDEDOR NO TIENE EL TIMBRE PRENDIDO'; btnT.className = 'rojo'; btnT.disabled = true;
   txtTimbre.innerHTML = 'Consultando si el timbre está prendido...';
   document.getElementById('fichaBtnWhats').onclick = ()=>{ window.open('https://wa.me/'+d.whats, '_blank'); };
   document.getElementById('fichaBtnAlias').onclick = ()=>{ navigator.clipboard.writeText(d.alias).then(()=>alert('Alias copiado: '+d.alias)); };
   document.getElementById('fichaBtnAlias').textContent = '💸 COPIAR ALIAS: ' + d.alias;
   document.getElementById('modalFicha').style.display='flex';
-  // Consultar de verdad si el timbre está prendido en timbre.html
   try{
     const cfg = await db.collection('timbre_config').doc(d.casaId).get();
     const prendido = cfg.exists && cfg.data().timbreActivo === true;
@@ -375,14 +436,33 @@ async function guardarPerfil(){
   let otroSubTexto = '';
   if(otroChk && otroChk.checked){ otroSubTexto = document.getElementById('fOtroSub').value.trim(); if(!otroSubTexto){ alert('Escribí qué hacés en Otro'); return; } subsElegidos.push(otroSubTexto); propuestaTexto = (propuestaTexto ? propuestaTexto + ' - ' : '') + otroSubTexto; }
   if(!subsElegidos.length){ alert('Tildá al menos qué hacés: Peluquería, Manicura, etc. Podés tildar varias.'); return; }
-  const data = { nombre: document.getElementById('fNombre').value.trim(), rubro: rubroFinal, sub: subsElegidos[0], subs: subsElegidos, foto: fotoBase64 || '', alias: document.getElementById('fAlias').value.trim(), whats: document.getElementById('fWhats').value.trim(), casaId: document.getElementById('fCasaId').value.trim().toLowerCase(), lat: parseFloat(document.getElementById('fLat').value) || null, lng: parseFloat(document.getElementById('fLng').value) || null, modLocal: document.getElementById('fModLocal').checked, modCalle: document.getElementById('fModCalle').checked, modDomi: document.getElementById('fModDomi').checked, activo: false, disponible: true, creado: Date.now() };
+  const esMovil = modoUbicacionSel !== 'local';
+  const radioCuadras = (modoUbicacionSel==='bici' || modoUbicacionSel==='reparto') ? parseInt(document.getElementById('fRadioCuadras').value) : 0;
+  const zonaTexto = (modoUbicacionSel==='bici' || modoUbicacionSel==='reparto') ? document.getElementById('fZonaTexto').value.trim() : '';
+  const data = { nombre: document.getElementById('fNombre').value.trim(), rubro: rubroFinal, sub: subsElegidos[0], subs: subsElegidos, foto: fotoBase64 || '', alias: document.getElementById('fAlias').value.trim(), whats: document.getElementById('fWhats').value.trim(), casaId: document.getElementById('fCasaId').value.trim().toLowerCase(), lat: parseFloat(document.getElementById('fLat').value) || null, lng: parseFloat(document.getElementById('fLng').value) || null, modLocal: document.getElementById('fModLocal').checked, modCalle: document.getElementById('fModCalle').checked, modDomi: document.getElementById('fModDomi').checked, modoUbicacion: modoUbicacionSel, radioCuadras: radioCuadras, zonaTexto: zonaTexto, activo: false, disponible: true, creado: Date.now() };
   if(!data.nombre || !data.casaId){ alert('Falta nombre y casaId'); return; }
-  if(!data.lat){ alert('Apretá USAR MI UBICACIÓN'); return; }
+  if(!data.lat){ alert('Apretá USAR MI UBICACIÓN AHORA'); return; }
   if(!data.modLocal && !data.modCalle && !data.modDomi){ alert('Tildá al menos dónde atendés: En local / En la calle / A domicilio'); return; }
   await db.collection('ahi_voy_perfiles').add(data);
-  if(esPropuesta || (otroChk && otroChk.checked)){ await db.collection('ahi_voy_propuestas').add({ tipo: rubroSel==='OTRO' ? 'RUBRO' : 'SUBRUBRO', texto: propuestaTexto, rubroPadre: rubroSel==='OTRO' ? '' : rubroSel, estado:'pendiente', creado: Date.now(), perfilNombre: data.nombre }); alert('Guardado! Y tu propuesta "'+propuestaTexto+'" quedó en revisión. Cuando la apruebe, se hace botón.'); }
+  if(esPropuesta || (otroChk && otroChk.checked)){ await db.collection('ahi_voy_propuestas').add({ tipo: rubroSel==='OTRO' ? 'RUBRO' : 'SUBRUBRO', texto: propuestaTexto, rubroPadre: rubroSel==='OTRO' ? '' : rubroSel, estado:'pendiente', creado: Date.now(), perfilNombre: data.nombre }); alert('Guardado! Y tu propuesta "'+propuestaTexto+'" quedó en revisión.'); }
   else alert('Guardado! Ponelo activo en Firebase para que aparezca.');
   irAOfrecer();
+}
+// ===== GPS EN VIVO PARA LOS QUE SE MUEVEN =====
+function iniciarGPSEnVivo(){
+  if(!miPerfilId || !miPerfilData) return;
+  if(!miPerfilData.modoUbicacion || miPerfilData.modoUbicacion==='local') return;
+  if(watchIdGPS) return;
+  if(!navigator.geolocation) return;
+  document.getElementById('textoGPSVivo').textContent = '📡 Compartiendo tu ubicación en vivo mientras estás en verde. Cuando pauses, se corta.';
+  watchIdGPS = navigator.geolocation.watchPosition(async (pos)=>{
+    try{ await db.collection('ahi_voy_perfiles').doc(miPerfilId).update({ vivoLat: pos.coords.latitude, vivoLng: pos.coords.longitude, vivoActualizado: Date.now() }); }catch(e){}
+  }, ()=>{}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+function detenerGPSEnVivo(){
+  if(watchIdGPS){ navigator.geolocation.clearWatch(watchIdGPS); watchIdGPS = null; }
+  const el = document.getElementById('textoGPSVivo');
+  if(el) el.textContent = 'GPS en vivo apagado. No se te ve moviéndote.';
 }
 async function buscarMiPerfil(){
   const casaId = document.getElementById('vCasaId').value.trim().toLowerCase();
@@ -392,6 +472,7 @@ async function buscarMiPerfil(){
   const doc = snap.docs[0]; const d = doc.data(); miPerfilId = doc.id; miPerfilData = d; miDisponible = d.disponible !== false;
   document.getElementById('vNombre').textContent = d.nombre + ' - ' + subsTexto(d);
   document.getElementById('panelVendedor').style.display='block';
+  document.getElementById('vUbicacionTexto').textContent = ubicacionTexto(d);
   const ratingsSnap = await db.collection('ahi_voy_puntuaciones').where('perfilId','==',miPerfilId).get();
   let votos = []; ratingsSnap.forEach(rd=>votos.push(rd.data())); let prom = votos.length ? votos.reduce((a,b)=>a+b.estrellas,0)/votos.length : 0;
   document.getElementById('vEstrellas').innerHTML = estrellasHTML(prom, votos.length);
@@ -399,16 +480,19 @@ async function buscarMiPerfil(){
   let comHtml = ''; if(votos.length){ votos.slice(-3).reverse().forEach(c=>{ comHtml += '<div class="comentario">'+'★'.repeat(c.estrellas)+'☆'.repeat(5-c.estrellas)+' <b>'+(c.quien||'Anónimo')+'</b><br>'+(c.comentario||'Sin comentario')+'</div>'; }); } else comHtml = '<p>Todavía nadie te puntuó.</p>';
   document.getElementById('vComentarios').innerHTML = comHtml;
   actualizarBotonSwitch();
+  if(miDisponible) iniciarGPSEnVivo(); else detenerGPSEnVivo();
 }
 function actualizarBotonSwitch(){
   const btn = document.getElementById('btnSwitch'); const txt = document.getElementById('vEstadoTexto');
-  if(miDisponible){ btn.className = 'switch on'; btn.textContent = '🟢 ESTOY RECIBIENDO PEDIDOS POR AHÍ VOY - TOCÁ PARA PAUSAR'; txt.textContent = 'La gente te ve en verde y te puede tocar timbre por Ahí Voy. Tu timbre de la puerta sigue andando igual.'; }
-  else { btn.className = 'switch off'; btn.textContent = '🔴 PAUSÉ MIS PEDIDOS EN AHÍ VOY - TOCÁ PARA PRENDER'; txt.textContent = 'En Ahí Voy aparecés en gris, nadie te puede tocar por acá. Tu timbre de la puerta sigue andando.'; }
+  if(miDisponible){ btn.className = 'switch on'; btn.textContent = '🟢 ESTOY RECIBIENDO PEDIDOS POR AHÍ VOY - TOCÁ PARA PAUSAR'; txt.textContent = 'La gente te ve en verde y te puede tocar timbre por Ahí Voy.'; }
+  else { btn.className = 'switch off'; btn.textContent = '🔴 PAUSÉ MIS PEDIDOS EN AHÍ VOY - TOCÁ PARA PRENDER'; txt.textContent = 'En Ahí Voy aparecés en gris, nadie te puede tocar por acá.'; }
 }
 async function cambiarDisponible(){
   if(!miPerfilId) return; miDisponible = !miDisponible;
   await db.collection('ahi_voy_perfiles').doc(miPerfilId).update({ disponible: miDisponible });
-  actualizarBotonSwitch(); alert(miDisponible ? '¡Listo! Ya estás recibiendo pedidos por Ahí Voy.' : 'Listo. Pausaste pedidos en Ahí Voy. Tu timbre de la puerta sigue andando.');
+  actualizarBotonSwitch();
+  if(miDisponible) iniciarGPSEnVivo(); else detenerGPSEnVivo();
+  alert(miDisponible ? '¡Listo! Ya estás recibiendo pedidos. Tu puntito se va a mover en vivo.' : 'Listo. Pausaste pedidos. Tu puntito deja de moverse.');
 }
 function copiarLinkMiTimbre(){
   if(!miPerfilData) return;
