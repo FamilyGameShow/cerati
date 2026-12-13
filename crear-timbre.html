@@ -3,84 +3,556 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Crear Timbre - Para Vender</title>
+<title>ME SUENA</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
 <style>
-  body{font-family:system-ui;background:#111;color:#fff;padding:20px;text-align:center}
-  .card{background:#1e1e1e;padding:20px;border-radius:16px;max-width:480px;margin:auto}
-  input{width:90%;padding:14px;border-radius:10px;border:none;font-size:18px;text-align:center;margin:10px 0}
-  button{background:#ffe600;color:#000;border:none;padding:14px 20px;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;width:100%;margin-top:10px}
-  button.sec{background:#fff}
-  .box{background:#000;padding:15px;border-radius:12px;margin-top:15px;text-align:left;word-break:break-all}
-  .qr{background:#fff;padding:15px;border-radius:12px;margin-top:15px;color:#000}
-  .qr img{width:220px;height:220px}
-  small{color:#aaa}
-  @media print{ body{background:#fff;color:#000} .no-print{display:none} .card{box-shadow:none} .qr{border:2px solid #000} }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui; background: #000; color: #fff; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .card { width: 100%; max-width: 460px; text-align: center; background: #151515; padding: 20px; border-radius: 16px; border: 1px solid #222; }
+  h1 { font-size: 24px; margin-bottom: 6px; } h1 b { color: #00f5d4; }
+  p { color: #aaa; font-size: 14px; margin-bottom: 12px; line-height: 1.4; }
+  input, select, textarea { padding: 14px; border-radius: 10px; border: 1px solid #333; background: #111; color: #fff; width: 100%; margin: 6px 0; text-align: center; font-size: 16px; outline: none; }
+  textarea { text-align: left; height: 110px; font-size: 14px; }
+  select { text-align: left; }
+  button { background: #00f5d4; color: #000; border: 0; padding: 16px; border-radius: 30px; font-weight: 900; font-size: 16px; width: 100%; cursor: pointer; margin-top: 8px; }
+  button.sec { background: #222; color: #fff; border: 1px solid #444; }
+  button.msg { background: #fff; color: #000; padding: 12px; font-size: 15px; }
+  button.habla { background: #25D366; color: #000; padding: 18px; font-size: 18px; }
+  button.habla.activo { background: #ff0000; color: #fff; }
+  #estado { margin-top: 12px; font-size: 14px; color: #00f5d4; min-height: 20px; }
+  .video-box { width: 100%; height: 420px; background: #111; border-radius: 12px; overflow: hidden; margin-top: 14px; display: none; position: relative; }
+  .video-box video { width: 100%; height: 100%; object-fit: cover; background: #111; }
+  .live { position: absolute; top: 10px; left: 10px; background: #ff0000; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
+  .ayuda { margin-top: 10px; font-size: 12px; color: #888; }
+  .linkbox { background: #111; border: 1px dashed #444; padding: 10px; border-radius: 10px; word-break: break-all; font-size: 12px; margin: 8px 0; text-align: left; }
+  .banner-msg { display: none; background: #00f5d4; color: #000; padding: 16px; border-radius: 12px; font-size: 20px; font-weight: 900; margin-top: 12px; }
+  .qr-box { background: #fff; color: #000; border-radius: 12px; padding: 14px; margin: 10px 0; text-align: center; }
+  .qr-box b { font-size: 16px; } .qr-box p { color: #555; font-size: 12px; margin: 6px 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; text-align: left; }
+  .unidad { background: #222; border: 1px solid #444; border-radius: 12px; padding: 14px; cursor: pointer; }
+  .unidad b { font-size: 16px; display: block; } .unidad span { font-size: 12px; color: #aaa; }
+  .unidad.bloq { opacity: .55; background: #1a1a1a; }
+  .unidad.activa { border-color: #00f5d4; background: #0a2e29; }
+  .chip { display: inline-block; background: #222; border: 1px solid #444; padding: 8px 12px; border-radius: 20px; font-size: 14px; margin: 4px; cursor: pointer; }
+  .chip.sel { background: #00f5d4; color: #000; border-color: #00f5d4; font-weight: 800; }
+  #hojaPDF { display: none; background: #fff; color: #000; padding: 20px; max-width: 620px; width: 100%; text-align: left; border-radius: 8px; }
+  #hojaPDF h1 { color: #000; font-size: 30px; text-align: center; }
+  #hojaPDF h2 { font-size: 18px; margin: 16px 0 8px; border-bottom: 2px solid #00f5d4; padding-bottom: 4px; }
+  #hojaPDF p, #hojaPDF li { color: #333; font-size: 14px; line-height: 1.6; }
+  .corte { border-top: 2px dashed #999; margin: 18px 0 10px; padding-top: 6px; text-align: center; font-size: 12px; color: #888; letter-spacing: 1px; }
+  .bloque-cortar { border: 2px dashed #000; border-radius: 12px; padding: 16px; margin: 10px 0 18px; text-align: center; background: #fff; }
+  .bloque-cortar h2 { border: 0 !important; font-size: 22px !important; margin: 0 0 6px !important; }
+  .bloque-cortar .sub { font-size: 15px; font-weight: 700; color: #000; margin-bottom: 8px; }
+  .bloque-cortar .qr { margin: 10px 0; } .bloque-cortar .pie { font-size: 12px; color: #666; }
+  .bloque-info { border: 1px solid #ddd; border-radius: 12px; padding: 14px; margin: 10px 0; }
+  .sticker-publi { border: 2px dashed #000; border-radius: 12px; padding: 12px; margin: 14px auto; text-align: center; background: #fff; color: #000; max-width: 300px; }
+  .sticker-publi .t1 { font-size: 16px; font-weight: 900; line-height: 1.2; }
+  .sticker-publi .t2 { font-size: 14px; margin: 6px 0; line-height: 1.3; }
+  .sticker-publi .t2 b { font-size: 18px; }
+  .sticker-publi .pie2 { font-size: 11px; color: #666; margin-top: 6px; }
+  @media print { body { background: #fff; display: block; padding: 0; } body * { visibility: hidden; } #hojaPDF, #hojaPDF * { visibility: visible; } #hojaPDF { display: block !important; position: absolute; top: 0; left: 0; max-width: 100%; } .no-print { display: none !important; } }
 </style>
 </head>
 <body>
-<div class="card">
-  <h2>🔔 CREAR TIMBRE NUEVO</h2>
-  <p><small>Solo para vos. No le pases esta página al cliente.</small></p>
 
-  <input id="nombre" placeholder="Nombre del cliente Ej: Juan" value="">
-  <button onclick="generar()">✨ GENERAR TIMBRE</button>
-
-  <div id="resultado" style="display:none">
-    <div class="box">
-      <b>Cliente:</b> <span id="rNombre"></span><br>
-      <b>Código:</b> <span id="rCodigo" style="color:#ffe600"></span>
-    </div>
-
-    <div class="qr">
-      <h3>1. QR PARA LA PUERTA</h3>
-      <p>Este se imprime y se pega afuera</p>
-      <img id="qrVisita" src="">
-      <p><small id="linkVisita"></small></p>
-      <button class="sec no-print" onclick="copiar('linkVisita')">📋 COPIAR LINK VISITA</button>
-    </div>
-
-    <div class="qr">
-      <h3>2. QR / LINK PARA EL DUEÑO</h3>
-      <p>Este lo abre en su celu y aprieta ACTIVAR</p>
-      <img id="qrDueno" src="">
-      <p><small id="linkDueno"></small></p>
-      <button class="sec no-print" onclick="copiar('linkDueno')">📋 COPIAR LINK DUEÑO</button>
-    </div>
-
-    <button class="no-print" onclick="window.print()">🖨️ IMPRIMIR HOJA PARA EL CLIENTE</button>
-    <button class="sec no-print" onclick="whatsapp()">💬 MANDAR POR WHATSAPP</button>
+<div class="card" id="vistaCrear" style="display:none;">
+  <div style="font-size:48px">🔔</div><h1><b>ME SUENA</b> - Crear Zona</h1>
+  <p>Creá un edificio, barrio, pasillo o casa sola.</p>
+  <select id="crearTipo">
+    <option value="Barrio">🏘️ Barrio</option>
+    <option value="Edificio">🏢 Edificio</option>
+    <option value="Pasillo">🏠 Pasillo</option>
+    <option value="Casa">🏡 Casa sola</option>
+  </select>
+  <input id="crearZonaNombre" placeholder="Nombre de la zona: Ej: AMEBS">
+  <input id="crearZonaId" placeholder="ID zona: Ej: amebs (sin espacios)">
+  <textarea id="crearUnidades" placeholder="Poné una unidad por renglón. Ej:&#10;Mz 5 Casa 29&#10;Mz 5 Casa 30&#10;Mz 5 Casa 31"></textarea>
+  <button onclick="crearZona()">GENERAR ZONA →</button>
+  <div id="crearResultado" style="display:none; text-align:left; margin-top:14px;">
+    <div class="qr-box"><b>🔔 QR ENTRADA - PARA PEGAR EN LA ENTRADA</b><p id="qrZonaSub"></p><div id="qrZona" style="text-align:center"></div><div class="linkbox" id="linkZona" style="background:#f2f2f2; color:#000;"></div></div>
+    <div id="listaUnidadesCrear"></div>
+    <button style="background:#ffcc00;" onclick="generarPDFZona()">📄 GENERAR PDF CARTEL ENTRADA</button>
+  </div>
+  <hr style="border:0; border-top:1px solid #333; margin:16px 0;">
+  <p style="color:#fff; font-weight:800;">O crear casa sola rápida</p>
+  <input id="crearDueno" placeholder="Nombre dueño: Ej: Guada">
+  <input id="crearCasa" placeholder="Casa: Ej: casa-guada-123">
+  <button class="sec" onclick="crearTimbreSimple()">GENERAR TIMBRE CASA SOLA →</button>
+  <div id="crearResultadoSimple" style="display:none; text-align:left; margin-top:14px;">
+    <div class="qr-box"><b>🔔 QR PUERTA</b><div id="qrVisitante" style="text-align:center"></div><div class="linkbox" id="linkVisitante" style="background:#f2f2f2; color:#000;"></div></div>
+    <div class="qr-box" style="background:#e8fff8; border:2px solid #00f5d4;"><b>🏠 QR DUEÑO</b><div id="qrPanel" style="text-align:center"></div><div class="linkbox" id="linkPanel" style="background:#fff; color:#000;"></div></div>
+    <button style="background:#ffcc00;" onclick="generarPDF()">📄 GENERAR PDF PARA EL CLIENTE</button>
+    <button style="background:#00f5d4;" onclick="generarPlacaParaImprimir()">🖨️ GENERAR PLACA 15x22 CON QR REALES</button>
+    <p class="ayuda" style="text-align:center;">Te baja el PNG en medida real, listo para imprimir en láser color en papel adhesivo y pegar en acrílico / plástico con 4 tornillos.</p>
+  </div>
+  <div id="buscarZonaBox" style="margin-top:16px; border-top:1px solid #333; padding-top:12px;">
+    <p style="color:#fff; font-weight:800;">¿Ya tenés un barrio creado y te pagó uno?</p>
+    <input id="buscarZonaId" placeholder="Escribí el ID de la zona: Ej: amebs">
+    <button class="sec" onclick="cargarZonaExistente()">🔍 BUSCAR ZONA Y VER UNIDADES</button>
+    <div id="listaZonaExistente"></div>
   </div>
 </div>
 
-<script>
-let codigoActual="", nombreActual="", urlVisita="", urlDueno="";
-function generar(){
-  let n = document.getElementById('nombre').value.trim() || "Cliente";
-  nombreActual = n;
-  let limpio = n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
-  let num = Math.floor(1000 + Math.random()*9000);
-  codigoActual = "casa-" + limpio + "-" + num;
-  let base = "https://familygameshow.github.io/cerati/";
-  urlVisita = base + "timbre.html?casa=" + codigoActual;
-  urlDueno = base + "timbre-dueno.html?casa=" + codigoActual;
+<div id="hojaPDF">
+  <h1>🔔 <b>ME SUENA</b></h1>
+  <p style="text-align:center; font-size:20px; font-weight:800;" id="pdfTitulo">ME SUENA - AMEBS</p>
+  <p style="text-align:center;">¡Gracias por tu compra! Cortá por la línea punteada y pegá cada cartelito donde va.</p>
+  <div class="corte">✂️ - - - - - - - - - - - - - - - - - - - - - - - - CORTAR POR ACÁ - - - - - - - - - - - - - - - - - - - - - - - - ✂️</div>
+  <div class="bloque-cortar">
+    <h2>🔔 ME SUENA - <span id="pdfNombrePuerta">AMEBS</span></h2>
+    <div class="sub">¿A QUÉ CASA VENÍS? ESCANEÁ Y ELEGÍ</div>
+    <p style="text-align:center; color:#555; font-size:13px;">1. Abrí la cámara &nbsp; 2. Apuntá al QR &nbsp; 3. Elegí la casa / depto &nbsp; 4. Tocá el timbre</p>
+    <div class="qr" id="pdfQR"></div>
+    <div class="pie">Si no anda el QR, entrá a:<br><span id="pdfLinkVisitante"></span></div>
+  </div>
+  <div class="corte">✂️ - - - - - - - - - - - - - - - - - - - - - - - - CORTAR POR ACÁ - RECORTABLE PUBLICIDAD - - - - - - - - - - - - - - - - - - - - - - - - ✂️</div>
+  <div class="sticker-publi">
+    <div class="t1">🔔 ¿TE GUSTÓ ESTE TIMBRE?</div>
+    <div class="t2">Escaneá y pedí<br><b>ME SUENA</b><br>para tu casa</div>
+    <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=https%3A%2F%2Fwa.me%2F5492215983871%3Ftext%3DHola!%20Vi%20el%20timbre%20ME%20SUENA%20y%20quiero%20uno%20para%20mi%20casa.%20%C2%BFCu%C3%A1nto%20sale%20y%20cu%C3%A1ndo%20me%20lo%20instal%C3%A1s%3F" style="width:130px; height:130px;">
+    <div class="pie2">Instalación en 15 min - La Plata<br>WhatsApp 221 598-3871</div>
+  </div>
+  <p style="text-align:center; font-size:12px; color:#888;">↑ Este cartelito chiquito se pega ABAJO del timbre.</p>
+  <div class="bloque-info">
+    <h2>Para que suene aunque esté bloqueado</h2>
+    <ol><li>Instalá <b>ntfy</b> desde Play Store / App Store (gratis).</li><li>Abrila → botón <b>+</b> → escribí tu tema: <b id="pdfTema"></b> → Suscribirse.</li><li>En Ajustes de ntfy poné sonido al máximo y vibración prendida.</li><li>Listo.</li></ol>
+    <h2>Cómo hablarle al visitante</h2>
+    <ul><li><b>Botones:</b> "Ahí voy", "No estoy en casa", "Dejá el paquete al vecino".</li><li><b>Escribir:</b> Ej: "Dejale el paquete al vecino de al lado".</li><li><b>Hablar:</b> Mantené apretado <b>🎤 MANTENER PARA HABLAR</b>.</li></ul>
+    <p style="text-align:center; margin-top:16px; font-size:12px; color:#888;">ME SUENA - La Plata - WhatsApp 221 598-3871</p>
+  </div>
+  <div class="no-print" style="text-align:center; margin-top:16px;"><button onclick="window.print()" style="width:auto; padding:12px 24px;">🖨️ IMPRIMIR / GUARDAR COMO PDF</button> <button onclick="cerrarPDF()" class="sec" style="width:auto; padding:12px 24px;">Volver</button></div>
+</div>
 
-  document.getElementById('rNombre').innerText = n;
-  document.getElementById('rCodigo').innerText = codigoActual;
-  document.getElementById('linkVisita').innerText = urlVisita;
-  document.getElementById('linkDueno').innerText = urlDueno;
-  document.getElementById('qrVisita').src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(urlVisita);
-  document.getElementById('qrDueno').src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(urlDueno);
-  document.getElementById('resultado').style.display = "block";
-  window.scrollTo(0, document.body.scrollHeight);
-}
-function copiar(id){
-  let txt = document.getElementById(id).innerText;
-  navigator.clipboard.writeText(txt).then(()=>alert("Copiado: " + txt));
-}
-function whatsapp(){
-  let msg = "Hola " + nombreActual + " 🔔 Tu timbre ya está listo!%0A%0A1️⃣ PEGÁ ESTE QR EN TU PUERTA:%0A" + urlVisita + "%0A%0A2️⃣ ABRÍ ESTE LINK EN TU CELU Y APRETÁ ACTIVAR:%0A" + urlDueno + "%0A%0A3️⃣ Dejá esa página abierta. Cuando alguien escanee el QR, tu celu va a sonar.%0A%0A Tu código es: " + codigoActual;
-  window.open("https://wa.me/?text=" + msg, "_blank");
-}
+<div class="card" id="vistaZona" style="display:none;">
+  <div style="font-size:48px">🔔</div><h1><b>ME SUENA</b></h1>
+  <h1 id="tituloZona">Barrio AMEBS</h1>
+  <p id="textoZona">¿A qué casa venís? Buscá y tocá.</p>
+  <input id="buscadorZona" placeholder="Buscar... Ej: Mz 5, Casa 29, F4" oninput="filtrarZona()">
+  <div id="filtrosManzana" style="margin-top:6px;"></div>
+  <div class="grid" id="gridZona"></div>
+  <p class="ayuda">Si tu casa sale con 🔒, todavía no tiene ME SUENA activado.</p>
+  <button class="sec" onclick="location.href=location.origin+location.pathname">← Volver</button>
+</div>
+
+<div class="card" id="vistaPanel" style="display:none;">
+  <div style="font-size:48px">🏠</div><h1 id="tituloPanel">Panel de tu casa</h1>
+  <p>Dejá esta página abierta. Cuando toquen, suena acá solo.</p>
+  <button id="btnActivarPanel" onclick="activarPanel()">🔔 ACTIVAR MI TIMBRE</button>
+  <p id="estadoPanel" class="ayuda">Apretá ACTIVAR y dejá el celu enchufado con esta página abierta.</p>
+  <button id="btnOnOffTimbre" onclick="cambiarOnOffTimbre()" style="background:#00c853;color:#fff;margin-top:10px;">🟢 TIMBRE ACTIVADO - TOCÁ PARA APAGAR</button>
+  <p id="textoOnOff" class="ayuda" style="color:#00c853">Tu timbre suena. Si lo apagás, nadie te puede tocar, ni tu mamá, ni Ahí Voy.</p>
+  <div style="background:#111; border:1px dashed #00f5d4; border-radius:12px; padding:14px; margin-top:12px; text-align:left;">
+    <b style="color:#fff;">📍 UBICACIÓN DE TU PUERTA</b>
+    <p class="ayuda" id="estadoUbi">Si no guardás ubicación, el timbre anda igual sin control de distancia.</p>
+    <button onclick="guardarUbicacionPuerta()" style="background:#ffcc00;">📍 ESTOY EN MI PUERTA - GUARDAR UBICACIÓN</button>
+    <p class="ayuda">Parate en la puerta de tu casa y tocá el botón. Se guarda una sola vez. Después solo pueden tocar los que están a menos de 80m.</p>
+    <button class="sec" onclick="generarPlacaParaImprimir()">🖨️ GENERAR PLACA 15x22 CON QR REALES</button>
+    <p class="ayuda">Te baja el PNG en medida real, listo para imprimir en láser color en papel adhesivo.</p>
+  </div>
+  <div class="video-box" id="boxPanel" style="display:none; height:420px;"><video id="videoPanel" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
+  <p id="nombreVisitantePanel" style="font-size:18px; font-weight:800; margin-top:10px;"></p>
+  <p id="debugPanel" class="ayuda"></p>
+  <div id="controlesPanel" style="display:none;">
+    <button class="habla" onpointerdown="empezarHablar()" onpointerup="terminarHablar()" onpointerleave="terminarHablar()">🎤 MANTENER PARA HABLAR</button>
+    <button class="msg" onclick="mandarMsg('🏃 Ahí voy, esperame')">🏃 Ahí voy, esperame</button>
+    <button class="msg" onclick="mandarMsg('🏠 No estoy en casa')">🏠 No estoy en casa</button>
+    <button class="msg" onclick="mandarMsg('📦 Dejá el paquete al vecino')">📦 Dejá el paquete al vecino</button>
+    <input id="msgCustomPanel" placeholder="Escribí lo que quieras...">
+    <button class="sec" onclick="mandarMsgCustom('msgCustomPanel')">✉️ ENVIAR MENSAJE ESCRITO</button>
+  </div>
+</div>
+
+<div class="card" id="vistaTimbre">
+  <div style="font-size:56px">🔔</div><h1 id="tituloTimbre">ME SUENA</h1>
+  <p id="textoTimbre">Escribí tu nombre y tocá el timbre.</p>
+  <input id="nombre" type="text" placeholder="Tu nombre">
+  <button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button>
+  <div id="estado"></div>
+  <div class="video-box" id="boxVisitante"><video id="videoVisitante" autoplay muted playsinline></video><div class="live">● VOS EN VIVO</div></div>
+  <div class="banner-msg" id="bannerMsgVisitante"></div>
+  <p class="ayuda" id="ayudaVisitante" style="display:none;">Estás en vivo. Si el dueño te habla, lo vas a escuchar acá.</p>
+</div>
+
+<div class="card" id="vistaDueno" style="display:none;">
+  <div style="display:flex; justify-content:space-between; align-items:center;"><b id="tituloDueno">🔔 Alguien en la puerta</b><span style="background:#ff0000; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">● EN VIVO</span></div>
+  <div class="video-box" id="boxDueno" style="display:block; height:420px;"><video id="videoDueno" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div>
+  <p id="ayudaDueno" class="ayuda">Conectando...</p>
+  <button class="habla" onpointerdown="empezarHablar()" onpointerup="terminarHablar()" onpointerleave="terminarHablar()">🎤 MANTENER PARA HABLAR</button>
+  <button class="msg" onclick="mandarMsg('🏃 Ahí voy, esperame')">🏃 Ahí voy</button>
+  <button class="msg" onclick="mandarMsg('🏠 No estoy en casa')">🏠 No estoy</button>
+  <button class="msg" onclick="mandarMsg('📦 Dejá el paquete al vecino')">📦 Al vecino</button>
+  <input id="msgCustomDueno" placeholder="Escribí lo que quieras...">
+  <button class="sec" onclick="mandarMsgCustom('msgCustomDueno')">✉️ ENVIAR MENSAJE ESCRITO</button>
+</div>
+<script>
+  const firebaseConfig = { apiKey: "AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4", authDomain: "family-game-show.firebaseapp.com", projectId: "family-game-show", storageBucket: "family-game-show.appspot.com", messagingSenderId: "1093862512261", appId: "1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3" };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+  // ===== ARREGLO: SEGUNDO FIREBASE = AHI VOY, PARA QUE AHI-VOY VEA EL ESTADO =====
+  // timbre.html usaba family-game-show y ahi-voy.html usa ahi-voy-laplata, por eso nunca se veían.
+  // Ahora guardamos timbreActivo en LOS DOS.
+  const ahiVoyConfig = { apiKey: "AIzaSyCkHUBYGd7Kf1D5_JW8r-tF7sL_KmkxVFM", authDomain: "ahi-voy-laplata.firebaseapp.com", databaseURL: "https://ahi-voy-laplata-default-rtdb.firebaseio.com", projectId: "ahi-voy-laplata", storageBucket: "ahi-voy-laplata.firebasestorage.app", messagingSenderId: "562334741077", appId: "1:562334741077:web:0bf040ec518f5b1f1b1adc" };
+  let dbAhiVoy = null;
+  try{ const app2 = firebase.initializeApp(ahiVoyConfig, "ahiVoy"); dbAhiVoy = app2.firestore(); }catch(e){ dbAhiVoy = firebase.app("ahiVoy").firestore(); }
+  async function guardarEstadoEnAmbos(estado){
+    const payload = { timbreActivo: estado, actualizado: Date.now() };
+    try{ await db.collection('timbre_config').doc(casaId).set(payload, {merge:true}); }catch(e){}
+    try{ if(dbAhiVoy) await dbAhiVoy.collection('timbre_config').doc(casaId).set(payload, {merge:true}); }catch(e){}
+  }
+  const ice = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+  const params = new URLSearchParams(location.search);
+  const crear = params.get('crear');
+  const panelCasa = params.get('panel');
+  const casaParam = params.get('casa');
+  const duenoParam = params.get('dueno');
+  const vivo = params.get('vivo');
+  const zonaParam = params.get('zona');
+  const nombreDuenoParam = params.get('nombre');
+  const nombreCasa = duenoParam ? decodeURIComponent(duenoParam) : 'Seba';
+  const casaId = (casaParam || panelCasa || 'casa-seba-2688').trim().toLowerCase();
+  document.getElementById('tituloTimbre').textContent = 'ME SUENA - ' + nombreCasa;
+  let pc = null, localStream = null, vivoActual = null, audioCtx = null, micStream = null, micTrack = null, panelActivo = false;
+  let ultimoDueno = '', ultimoCasa = '', ultimoLinkV = '', ultimoLinkP = '';
+  let zonaActual = null, unidadesZona = [], filtroManzana = '', ultimoZonaIdActivada = '';
+  const sinParametros = !crear && !panelCasa && !vivo && !casaParam && !zonaParam;
+  if (crear || sinParametros) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
+
+  // ===== PRENDER / APAGAR TIMBRE DE VERDAD - BOTON VERDE / ROJO =====
+  let timbreActivo = false;
+  async function cargarEstadoTimbre(){
+    try{
+      // Leemos de AHI-VOY primero, que es la fuente que lee ahi-voy.html
+      let docAhi = null;
+      try{ if(dbAhiVoy) docAhi = await dbAhiVoy.collection('timbre_config').doc(casaId).get(); }catch(e){}
+      let docViejo = null;
+      try{ docViejo = await db.collection('timbre_config').doc(casaId).get(); }catch(e){}
+      if(docAhi && docAhi.exists && typeof docAhi.data().timbreActivo === 'boolean'){
+        timbreActivo = docAhi.data().timbreActivo === true;
+      } else if(docViejo && docViejo.exists && typeof docViejo.data().timbreActivo === 'boolean'){
+        timbreActivo = docViejo.data().timbreActivo === true;
+        // Migramos ese valor viejo a Ahi Voy para que no se pierda
+        try{ if(dbAhiVoy) await dbAhiVoy.collection('timbre_config').doc(casaId).set({ timbreActivo: timbreActivo, actualizado: Date.now() }, {merge:true}); }catch(e){}
+      } else {
+        // Si nunca existió en ningún lado, arranca APAGADO como pediste
+        timbreActivo = false;
+        await guardarEstadoEnAmbos(false);
+      }
+      actualizarBotonOnOff();
+    }catch(e){ actualizarBotonOnOff(); }
+  }
+  function actualizarBotonOnOff(){
+    const btn = document.getElementById('btnOnOffTimbre');
+    const txt = document.getElementById('textoOnOff');
+    if(!btn) return;
+    if(timbreActivo){
+      btn.style.background = '#00c853'; btn.style.color = '#fff';
+      btn.textContent = '🟢 TIMBRE ACTIVADO - TOCÁ PARA APAGAR';
+      if(txt){ txt.style.color = '#00c853'; txt.textContent = 'Tu timbre suena. Si lo apagás, nadie te puede tocar.'; }
+    } else {
+      btn.style.background = '#ff4444'; btn.style.color = '#fff';
+      btn.textContent = '🔴 TIMBRE APAGADO - NO MOLESTAR - TOCÁ PARA PRENDER';
+      if(txt){ txt.style.color = '#ff4444'; txt.textContent = 'Tu timbre NO suena. Nadie te puede tocar hasta que lo prendas.'; }
+    }
+  }
+  async function cambiarOnOffTimbre(){
+    timbreActivo = !timbreActivo;
+    await guardarEstadoEnAmbos(timbreActivo);
+    actualizarBotonOnOff();
+    alert(timbreActivo ? 'Listo! Timbre prendido, ya te pueden tocar.' : 'Listo! Timbre apagado, nadie te molesta.');
+  }
+  if(panelCasa) setTimeout(cargarEstadoTimbre, 600);
+
+  // ===== GEOLOCALIZACION + PLACA SIN WEB =====
+  const WHATSAPP_NUM = "5492215983871";
+  function calcDist(lat1,lon1,lat2,lon2){
+    const R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+    const a=Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  }
+  async function guardarUbicacionPuerta(){
+    const el = document.getElementById('estadoUbi');
+    if(el) el.textContent = 'Pidiendo ubicación... quedate en la puerta...';
+    navigator.geolocation.getCurrentPosition(async (pos)=>{
+      await db.collection('timbre_config').doc(casaId).set({ lat: pos.coords.latitude, lng: pos.coords.longitude, nombre: nombreCasa, actualizado: Date.now() }, {merge:true});
+      try{ if(dbAhiVoy) await dbAhiVoy.collection('timbre_config').doc(casaId).set({ lat: pos.coords.latitude, lng: pos.coords.longitude, nombre: nombreCasa, actualizado: Date.now() }, {merge:true}); }catch(e){}
+      if(el) el.textContent = '✅ Ubicación guardada! Ahora solo se puede tocar estando en tu puerta (80m).';
+      alert('Listo! Ubicación de tu puerta guardada. Ahora solo tocan los que están en la puerta.');
+    }, ()=> alert('No pudimos tomar tu ubicación. Activá el GPS y probá de nuevo en la puerta.'), {enableHighAccuracy:true, timeout:10000});
+  }
+  function cargarImagen(url){ return new Promise((res,rej)=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=rej; i.src=url; }); }
+  async function generarPlacaParaImprimir(){
+    const nombrePlaca = ultimoDueno || nombreCasa;
+    const casaPlaca = ultimoCasa || casaId;
+    const linkTocarPlaca = ultimoLinkV || (location.origin + location.pathname + '?casa=' + encodeURIComponent(casaPlaca) + '&dueno=' + encodeURIComponent(nombrePlaca));
+    alert('Generando placa de ' + nombrePlaca + '... esperá 5 segundos...');
+    const W=1772, H=2598;
+    const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+    x.fillStyle='#000'; x.fillRect(0,0,W,H);
+    x.strokeStyle='#00E5A0'; x.lineWidth=22; x.strokeRect(35,35,W-70,H-70);
+    x.shadowColor='#00E5A0'; x.shadowBlur=30; x.strokeRect(35,35,W-70,H-70); x.shadowBlur=0;
+    x.textAlign='center';
+    x.fillStyle='#00E5A0'; x.font='bold 165px Arial'; x.fillText('ME SUENA', W/2, 360);
+    x.fillStyle='#FFD600'; x.font='bold 60px Arial'; x.fillText('TIMBRE DIGITAL', W/2, 450);
+    x.fillStyle='#fff'; x.font='bold 52px Arial'; x.fillText('TIMBRE DE ' + String(nombrePlaca).toUpperCase(), W/2, 540);
+    const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=900x900&margin=10&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(linkTocarPlaca);
+    try{ const qr = await cargarImagen(qrUrl); x.fillStyle='#fff'; x.fillRect(446,620,880,880); x.drawImage(qr,446,620,880,880); }catch(e){ alert('No se pudo cargar el QR. Revisá internet y probá de nuevo.'); return; }
+    x.fillStyle='#fff'; x.font='bold 52px Arial'; x.fillText('ESCANEÁ PARA TOCAR', W/2, 1630); x.fillText('TIMBRE', W/2, 1695);
+    x.font='bold 46px Arial'; x.fillText('ESCANEÁ CON LA CÁMARA', W/2, 1830); x.fillText('DE TU CELULAR', W/2, 1890);
+    const linkVenta = 'https://wa.me/'+WHATSAPP_NUM+'?text=' + encodeURIComponent('Hola! Vi ME SUENA y quiero uno para mi casa');
+    const qr2Url = 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=5&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(linkVenta);
+    const qr2 = await cargarImagen(qr2Url);
+    x.textAlign='left';
+    x.fillStyle='#00E5A0'; x.font='bold 38px Arial'; x.fillText('¿QUERÉS ME SUENA PARA TU CASA?', 180, 2100);
+    x.fillStyle='#fff'; x.font='bold 36px Arial'; x.fillText('Escaneá y pedí el tuyo', 180, 2160);
+    x.fillStyle='#fff'; x.fillRect(1380, 2000, 260, 260); x.drawImage(qr2, 1380, 2000, 260, 260);
+    const a=document.createElement('a'); a.download='placa-'+casaPlaca+'-15x22cm.png'; a.href=c.toDataURL('image/png'); a.click();
+    alert('✅ Placa descargada! Sin web, con QR reales, lista para imprimir 15x22.');
+  }
+  async function revisarUbicacionGuardada(){
+    try{
+      const doc = await db.collection('timbre_config').doc(casaId).get();
+      const el = document.getElementById('estadoUbi');
+      if(doc.exists && doc.data().lat && el){ el.textContent = '✅ Ubicación guardada. Solo tocan los que están a menos de 80m de tu puerta.'; }
+    }catch(e){}
+  }
+  if(panelCasa) setTimeout(revisarUbicacionGuardada, 500);
+
+  // ===== ZONAS =====
+  async function crearZona() {
+    const tipo = document.getElementById('crearTipo').value;
+    const nombre = document.getElementById('crearZonaNombre').value.trim() || 'Mi Zona';
+    const zonaId = (document.getElementById('crearZonaId').value.trim().toLowerCase().replace(/\s+/g,'-') || 'zona-' + Math.floor(Math.random()*9000));
+    const lineas = document.getElementById('crearUnidades').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if (!lineas.length) { alert('Poné al menos una unidad, ej: Mz 5 Casa 29'); return; }
+    const unidades = lineas.map(u => { const casa = (zonaId + '-' + u.toLowerCase().replace(/[^a-z0-9]+/g,'-')).replace(/-+/g,'-'); return { nombre: u, casaId: casa, activo: false, dueno: '' }; });
+    await db.collection('mesuena_zonas').doc(zonaId).set({ nombre, tipo, zonaId, unidades, creado: Date.now() });
+    const base = location.origin + location.pathname;
+    const linkZona = base + '?zona=' + encodeURIComponent(zonaId);
+    ultimoLinkV = linkZona; ultimoDueno = nombre; ultimoCasa = zonaId; ultimoZonaIdActivada = zonaId;
+    document.getElementById('linkZona').textContent = linkZona;
+    document.getElementById('qrZona').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(linkZona) + '">';
+    document.getElementById('qrZonaSub').textContent = 'QR Entrada - ' + tipo + ' ' + nombre;
+    document.getElementById('crearResultado').style.display = 'block';
+    renderListaUnidades(zonaId, { nombre, tipo, zonaId, unidades }, 'listaUnidadesCrear');
+    zonaActual = { nombre, tipo, zonaId, unidades };
+  }
+  async function cargarZonaExistente() {
+    const zonaId = document.getElementById('buscarZonaId').value.trim().toLowerCase().replace(/\s+/g,'-');
+    if (!zonaId) { alert('Poné el ID, ej: amebs'); return; }
+    const doc = await db.collection('mesuena_zonas').doc(zonaId).get();
+    if (!doc.exists) { alert('No encontré esa zona. Fijate el ID.'); return; }
+    ultimoZonaIdActivada = zonaId;
+    renderListaUnidades(zonaId, doc.data(), 'listaZonaExistente');
+  }
+  function renderListaUnidades(zonaId, data, contenedorId) {
+    const base = location.origin + location.pathname;
+    let html = '<p style="color:#fff; font-weight:800; margin-top:10px;">Unidades de ' + data.nombre + ' - Tocá ACTIVAR cuando te paguen, te genera el QR solo:</p>';
+    data.unidades.forEach((u, idx) => {
+      const linkPanel = base + '?panel=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
+      html += '<div style="background:#111; border:1px solid #333; border-radius:10px; padding:10px; margin:6px 0; font-size:13px; color:#fff;">'
+                + '<b>' + u.nombre + '</b> - ' + (u.activo ? '✅ ACTIVO' : '🔒 BLOQUEADO')
+                + '<br><button class="sec" style="padding:10px; font-size:13px;" onclick="activarUnidad(\''+zonaId+'\','+idx+',\''+contenedorId+'\')">✅ ACTIVAR Y GENERAR QR HELADERA</button>'
+                + '<div id="qr-auto-'+contenedorId+'-'+idx+'" style="display:none; background:#fff; color:#000; border-radius:10px; padding:12px; margin-top:8px; text-align:center;"></div>'
+                + (u.activo ? '<br><button class="sec" style="padding:8px; font-size:12px;" onclick="mostrarQRHeladera(\''+idx+'\',\''+contenedorId+'\',\''+encodeURIComponent(u.nombre)+'\',\''+encodeURIComponent(linkPanel)+'\',\''+u.casaId+'\')">🧲 VER QR HELADERA DE NUEVO</button>' : '')
+                + '</div>';
+    });
+    document.getElementById(contenedorId).innerHTML = html;
+  }
+  async function activarUnidad(zonaId, idx, contenedorId) {
+    const doc = await db.collection('mesuena_zonas').doc(zonaId).get();
+    if (!doc.exists) return;
+    const data = doc.data();
+    data.unidades[idx].activo = true;
+    await db.collection('mesuena_zonas').doc(zonaId).update({ unidades: data.unidades });
+    renderListaUnidades(zonaId, data, contenedorId);
+    const u = data.unidades[idx];
+    const base = location.origin + location.pathname;
+    const linkPanel = base + '?panel=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
+    setTimeout(() => { mostrarQRHeladera(idx, contenedorId, encodeURIComponent(u.nombre), encodeURIComponent(linkPanel), u.casaId); }, 100);
+  }
+  function mostrarQRHeladera(idx, contenedorId, nombreEncoded, linkPanelEncoded, casaId) {
+    const nombre = decodeURIComponent(nombreEncoded);
+    const linkPanel = decodeURIComponent(linkPanelEncoded);
+    const div = document.getElementById('qr-auto-' + contenedorId + '-' + idx);
+    if (!div) return;
+    div.style.display = 'block';
+    div.innerHTML = '<b style="font-size:16px;">🧲 QR HELADERA - ' + nombre + '</b><p style="color:#555; font-size:12px;">Hacé captura y mandáselo por WhatsApp. Este QR abre SU panel.</p>'
+            + '<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(linkPanel) + '" style="width:220px; height:220px;">'
+            + '<div style="word-break:break-all; font-size:11px; background:#f2f2f2; padding:8px; border-radius:8px; margin:8px 0;">' + linkPanel + '</div>'
+            + '<p style="font-size:12px; color:#333;"><b>Tema ntfy:</b> ' + casaId + '</p>'
+            + '<p style="font-size:12px; color:#333;">Texto para mandarle:<br><b>Hola! Ya tenés activo ME SUENA en ' + nombre + ' 🔔 Pegá este QR en tu heladera. Cuando te tocan, te suena acá.</b></p>'
+            + '<button onclick="copiarLinkPanel(\''+encodeURIComponent(linkPanel)+'\')" style="background:#25D366; padding:10px; font-size:13px;">📋 COPIAR LINK PANEL</button>';
+    div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function copiarLinkPanel(encoded) { const t = decodeURIComponent(encoded); navigator.clipboard.writeText(t).then(()=>alert('Copiado! Ahora pegalo en WhatsApp.')); }
+  if (zonaParam) {
+    document.getElementById('vistaTimbre').style.display = 'none';
+    document.getElementById('vistaZona').style.display = 'block';
+    db.collection('mesuena_zonas').doc(zonaParam).onSnapshot(doc => {
+      if (!doc.exists) { document.getElementById('tituloZona').textContent = 'Zona no encontrada'; return; }
+      const d = doc.data(); zonaActual = d; unidadesZona = d.unidades || [];
+      document.getElementById('tituloZona').textContent = d.tipo + ' ' + d.nombre;
+      document.getElementById('textoZona').textContent = '¿A qué ' + (d.tipo === 'Barrio' ? 'casa' : d.tipo === 'Edificio' ? 'depto' : 'casa') + ' venís? Buscá y tocá.';
+      const manzanas = [...new Set(unidadesZona.map(u => { const m = u.nombre.match(/Mz\s*\d+/i); return m ? m[0].toUpperCase() : null; }).filter(Boolean))];
+      if (manzanas.length > 1) { document.getElementById('filtrosManzana').innerHTML = '<span class="chip ' + (!filtroManzana ? 'sel' : '') + '" onclick="setFiltroManzana(\'\')">Todas</span>' + manzanas.map(m => '<span class="chip ' + (filtroManzana === m ? 'sel' : '') + '" onclick="setFiltroManzana(\''+m+'\')">' + m + '</span>').join(''); } else { document.getElementById('filtrosManzana').innerHTML = ''; }
+      renderZona();
+    });
+  }
+  function setFiltroManzana(m) { filtroManzana = m; renderZona(); const manzanas = [...new Set(unidadesZona.map(u => { const mm = u.nombre.match(/Mz\s*\d+/i); return mm ? mm[0].toUpperCase() : null; }).filter(Boolean))]; document.getElementById('filtrosManzana').innerHTML = '<span class="chip ' + (!filtroManzana ? 'sel' : '') + '" onclick="setFiltroManzana(\'\')">Todas</span>' + manzanas.map(mm => '<span class="chip ' + (filtroManzana === mm ? 'sel' : '') + '" onclick="setFiltroManzana(\''+mm+'\')">' + mm + '</span>').join(''); }
+  function filtrarZona() { renderZona(); }
+  function renderZona() {
+    const q = (document.getElementById('buscadorZona').value || '').toLowerCase();
+    const grid = document.getElementById('gridZona');
+    const filtradas = unidadesZona.filter(u => { if (filtroManzana && !u.nombre.toUpperCase().includes(filtroManzana)) return false; if (q && !u.nombre.toLowerCase().includes(q)) return false; return true; });
+    if (!filtradas.length) { grid.innerHTML = '<p class="ayuda">No hay resultados. Probá con Mz 5 o Casa 29.</p>'; return; }
+    grid.innerHTML = filtradas.map(u => {
+      if (!u.activo) return '<div class="unidad bloq" onclick="alert(\'Esta unidad todavía no tiene ME SUENA activado.\\n¿Querés instalarlo? Escribinos por WhatsApp 221 598-3871\')"><b>🔒 ' + u.nombre + '</b><span>Próximamente - Tocá para instalar</span></div>';
+      const linkTocar = location.origin + location.pathname + '?casa=' + encodeURIComponent(u.casaId) + '&dueno=' + encodeURIComponent(u.nombre);
+      return '<div class="unidad activa" onclick="location.href=\'' + linkTocar + '\'"><b>🔔 ' + u.nombre + '</b><span>Tocá para tocar el timbre</span></div>';
+    }).join('');
+  }
+  function crearTimbreSimple() {
+    const dueno = document.getElementById('crearDueno').value.trim() || 'Cliente';
+    const casa = document.getElementById('crearCasa').value.trim().toLowerCase().replace(/\s+/g, '-') || 'casa-' + Math.floor(Math.random()*9000);
+    const base = location.origin + location.pathname;
+    const linkV = base + '?casa=' + encodeURIComponent(casa) + '&dueno=' + encodeURIComponent(dueno);
+    const linkP = base + '?panel=' + encodeURIComponent(casa) + '&dueno=' + encodeURIComponent(dueno);
+    ultimoDueno = dueno; ultimoCasa = casa; ultimoLinkV = linkV; ultimoLinkP = linkP;
+    document.getElementById('linkVisitante').textContent = linkV;
+    document.getElementById('linkPanel').textContent = linkP;
+    document.getElementById('qrVisitante').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(linkV) + '">';
+    document.getElementById('qrPanel').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(linkP) + '">';
+    document.getElementById('crearResultadoSimple').style.display = 'block';
+  }
+  function generarPDF() {
+    if (!ultimoDueno) { alert('Primero apretá GENERAR'); return; }
+    document.getElementById('pdfTitulo').textContent = 'ME SUENA - ' + ultimoDueno;
+    document.getElementById('pdfNombrePuerta').textContent = ultimoDueno.toUpperCase();
+    document.getElementById('pdfLinkVisitante').textContent = ultimoLinkV;
+    document.getElementById('pdfTema').textContent = ultimoCasa;
+    document.getElementById('pdfQR').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(ultimoLinkV) + '">';
+    document.getElementById('vistaCrear').style.display = 'none';
+    document.getElementById('hojaPDF').style.display = 'block';
+    window.scrollTo(0,0);
+  }
+  function generarPDFZona() {
+    if (!ultimoDueno) { alert('Primero GENERAR ZONA'); return; }
+    document.getElementById('pdfTitulo').textContent = 'ME SUENA - ' + ultimoDueno;
+    document.getElementById('pdfNombrePuerta').textContent = ultimoDueno.toUpperCase();
+    document.getElementById('pdfLinkVisitante').textContent = ultimoLinkV;
+    document.getElementById('pdfTema').textContent = ultimoCasa + '-ejemplo';
+    document.getElementById('pdfQR').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(ultimoLinkV) + '">';
+    document.getElementById('vistaCrear').style.display = 'none';
+    document.getElementById('hojaPDF').style.display = 'block';
+    window.scrollTo(0,0);
+  }
+  function cerrarPDF() { document.getElementById('hojaPDF').style.display = 'none'; document.getElementById('vistaCrear').style.display = 'block'; }
+  if (panelCasa) { document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaPanel').style.display = 'block'; document.getElementById('tituloPanel').textContent = 'Panel de ' + nombreCasa; }
+  async function activarPanel() {
+    if (panelActivo) return; panelActivo = true;
+    document.getElementById('btnActivarPanel').textContent = '✅ ACTIVADO - Dejá esta página abierta';
+    document.getElementById('estadoPanel').textContent = 'Escuchando timbres de ' + casaId + '...';
+    try { await navigator.wakeLock.request('screen'); } catch(e) {}
+    try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); micTrack = micStream.getAudioTracks()[0]; micTrack.enabled = false; } catch(e) {}
+    sonarTimbre();
+    db.collection('timbre_vivo').onSnapshot(snap => {
+      snap.docChanges().forEach(ch => {
+        if (ch.type !== 'added') return;
+        const d = ch.doc.data();
+        if (!d || d.casa !== casaId) return;
+        if (Date.now() - d.creado > 90000) return;
+        if (ch.doc.id === vivoActual) return;
+        vivoActual = ch.doc.id;
+        document.getElementById('nombreVisitantePanel').textContent = '🔔 ' + (d.nombre || 'Visitante') + ' está en la puerta';
+        document.getElementById('boxPanel').style.display = 'block';
+        document.getElementById('controlesPanel').style.display = 'block';
+        document.getElementById('debugPanel').textContent = 'Llegó timbre, conectando video...';
+        sonarTimbre(); if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
+        conectarDueno(vivoActual, 'videoPanel', 'debugPanel');
+        escucharMensajes(vivoActual);
+      });
+    });
+  }
+  function sonarTimbre() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); [0, 0.7, 1.4].forEach(t => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 880; o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.5); }); } catch(e) {} }
+  if (vivo) {
+    document.getElementById('vistaTimbre').style.display = 'none'; document.getElementById('vistaDueno').style.display = 'block'; vivoActual = vivo;
+    if (nombreDuenoParam) document.getElementById('tituloDueno').textContent = '🔔 ' + decodeURIComponent(nombreDuenoParam) + ' en la puerta';
+    (async () => { try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); micTrack = micStream.getAudioTracks()[0]; micTrack.enabled = false; } catch(e) {} })();
+    conectarDueno(vivo, 'videoDueno', 'ayudaDueno'); escucharMensajes(vivo);
+  }
+  async function conectarDueno(vivoId, videoId, debugId) {
+    try { if (pc) pc.close(); } catch(e) {}
+    const docRef = db.collection('timbre_vivo').doc(vivoId);
+    pc = new RTCPeerConnection(ice);
+    pc.addTransceiver('video', { direction: 'recvonly' });
+    const audioTrans = pc.addTransceiver('audio', { direction: 'sendrecv' });
+    if (micTrack) { try { audioTrans.sender.replaceTrack(micTrack); } catch(e) {} }
+    const videoEl = document.getElementById(videoId); videoEl.muted = true; videoEl.playsInline = true;
+    const debugEl = debugId ? document.getElementById(debugId) : null;
+    pc.ontrack = e => {
+      if (e.track === micTrack) return;
+      if (debugEl) debugEl.textContent = 'Llegó track: ' + e.track.kind;
+      if (e.track.kind === 'video') { videoEl.srcObject = e.streams[0]; videoEl.muted = true; videoEl.play().then(()=>{ if(debugEl) debugEl.textContent = 'Video mostrando ✅'; }).catch(()=>{}); setTimeout(()=>{ videoEl.play().catch(()=>{}); }, 500); setTimeout(()=>{ videoEl.play().catch(()=>{}); }, 1500); }
+      if (e.track.kind === 'audio') { videoEl.play().catch(()=>{}); }
+    };
+    docRef.onSnapshot(async snap => { const d = snap.data(); if (!d) return; if (d.offer && !pc.currentRemoteDescription) { await pc.setRemoteDescription(new RTCSessionDescription(d.offer)); const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); await docRef.update({ answer: { type: answer.type, sdp: answer.sdp } }); } });
+    pc.onicecandidate = e => { if (e.candidate) docRef.collection('calleeCandidates').add(e.candidate.toJSON()); };
+    docRef.collection('callerCandidates').onSnapshot(snap => { snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }); });
+  }
+  function empezarHablar() { if (micTrack) micTrack.enabled = true; document.querySelectorAll('.habla').forEach(b => b.classList.add('activo')); }
+  function terminarHablar() { if (micTrack) micTrack.enabled = false; document.querySelectorAll('.habla').forEach(b => b.classList.remove('activo')); }
+  function mandarMsg(texto) { if (!vivoActual) return; db.collection('timbre_vivo').doc(vivoActual).collection('mensajes').add({ texto, ts: Date.now(), de: 'dueno' }); }
+  function mandarMsgCustom(inputId) { const v = document.getElementById(inputId).value.trim(); if (!v) return; mandarMsg(v); document.getElementById(inputId).value = ''; }
+  function escucharMensajes(vivoId) { db.collection('timbre_vivo').doc(vivoId).collection('mensajes').orderBy('ts', 'desc').limit(1).onSnapshot(snap => { snap.forEach(doc => { const b = document.getElementById('bannerMsgVisitante'); if (b) { b.style.display = 'block'; b.textContent = doc.data().texto; } }); }); }
+  async function tocar() {
+    try{
+      // Revisamos en LOS DOS proyectos, si en alguno está apagado, bloqueamos
+      const cfgOff = await db.collection('timbre_config').doc(casaId).get();
+      const cfgOff2 = dbAhiVoy ? await dbAhiVoy.collection('timbre_config').doc(casaId).get() : null;
+      if((cfgOff.exists && cfgOff.data().timbreActivo === false) || (cfgOff2 && cfgOff2.exists && cfgOff2.data().timbreActivo === false)){
+        document.getElementById('estado').textContent = '🔴 El dueño apagó el timbre - No molestar.';
+        alert('🔴 El dueño apagó su timbre, no lo molestes ahora.');
+        return;
+      }
+      const cfg = await db.collection('timbre_config').doc(casaId).get();
+      if(cfg.exists && cfg.data().lat){
+        document.getElementById('estado').textContent = 'Verificando que estés en la puerta... activá GPS...';
+        const pos = await new Promise((res, rej)=> navigator.geolocation.getCurrentPosition(res, rej, {enableHighAccuracy:true, timeout:10000}));
+        const d = calcDist(pos.coords.latitude, pos.coords.longitude, cfg.data().lat, cfg.data().lng);
+        if(d > 80){ document.getElementById('estado').textContent = 'Estás a ' + Math.round(d) + 'm de la puerta. Acercate para tocar.'; alert('Tenés que estar en la puerta para tocar. Estás a ' + Math.round(d) + ' metros. Acercate y probá de nuevo.'); return; }
+      }
+    }catch(e){ document.getElementById('estado').textContent = 'No pudimos verificar tu ubicación. Activá el GPS y probá de nuevo.'; return; }
+    const nombre = document.getElementById('nombre').value.trim() || 'Visitante';
+    const btn = document.getElementById('btn'); const estado = document.getElementById('estado');
+    const vivoId = 'timbre-' + Math.floor(100000 + Math.random() * 900000); vivoActual = vivoId;
+    const linkDueno = location.origin + location.pathname + '?vivo=' + vivoId + '&nombre=' + encodeURIComponent(nombre);
+    btn.disabled = true; btn.textContent = 'Prendiendo cámara...'; estado.textContent = 'Pidiendo cámara...';
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: true });
+      localStream.getVideoTracks().forEach(t => t.enabled = true);
+      document.getElementById('videoVisitante').srcObject = localStream;
+      document.getElementById('boxVisitante').style.display = 'block';
+      document.getElementById('ayudaVisitante').style.display = 'block';
+      document.getElementById('tituloTimbre').textContent = 'Estás en vivo';
+      document.getElementById('textoTimbre').textContent = 'Te están viendo. No salgas de acá.';
+      document.getElementById('nombre').style.display = 'none';
+      btn.textContent = '🔔 TOCAR DE NUEVO'; btn.disabled = false;
+      const docRef = db.collection('timbre_vivo').doc(vivoId);
+      pc = new RTCPeerConnection(ice);
+      const rsVisitante = new MediaStream(); const audioVisitante = new Audio(); audioVisitante.autoplay = true;
+      pc.ontrack = e => { if (e.track.kind === 'audio') { rsVisitante.addTrack(e.track); audioVisitante.srcObject = rsVisitante; audioVisitante.play().catch(()=>{}); } };
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.onicecandidate = e => { if (e.candidate) docRef.collection('callerCandidates').add(e.candidate.toJSON()); };
+      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+      await docRef.set({ offer: { type: offer.type, sdp: offer.sdp }, nombre, creado: Date.now(), casa: casaId });
+      docRef.onSnapshot(async snap => { const d = snap.data(); if (d && d.answer && !pc.currentRemoteDescription) { await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); estado.textContent = '¡Listo! Ya te están viendo.'; } });
+      docRef.collection('calleeCandidates').onSnapshot(snap => { snap.docChanges().forEach(ch => { if (ch.type === 'added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }); });
+      escucharMensajes(vivoId);
+      await fetch('https://ntfy.sh/' + encodeURIComponent(casaId), { method: 'POST', headers: { 'Title': 'ME SUENA: ' + nombre + ' esta en la puerta' }, body: 'Toco ' + nombre + '. Apreta para verlo: ' + linkDueno }).catch(()=>{});
+      estado.textContent = '¡Listo! Ya le avisamos. Quedate acá.';
+    } catch(e) { estado.textContent = 'No se pudo: ' + e.message; btn.disabled = false; btn.textContent = '🔔 TOCAR TIMBRE'; }
+  }
 </script>
 </body>
 </html>
