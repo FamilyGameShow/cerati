@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA - Activar mi timbre</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:12px}.card{width:100%;max-width:460px;text-align:center;background:#151515;padding:20px;border-radius:16px;border:1px solid #222}h1{font-size:24px}h1 b{color:#00f5d4}p{color:#aaa;font-size:14px;margin:10px 0;line-height:1.4}input{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px}button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;font-size:16px;width:100%;cursor:pointer;margin-top:8px}button.sec{background:#222;color:#fff;border:1px solid #444}button.tg{background:#229ED9;color:#fff}.qr-box{background:#fff;color:#000;border-radius:12px;padding:14px;margin:10px 0;text-align:center}.linkbox{background:#f2f2f2;color:#000;border-radius:8px;padding:8px;word-break:break-all;font-size:12px;margin:8px 0}.paso{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin:8px 0;text-align:left}.paso b{color:#fff}.ok{background:#0a2e29;border:1px solid #00f5d4;border-radius:12px;padding:12px;margin:10px 0}</style></head><body>
+<div class="card" id="vistaActivar">
+<div style="font-size:48px">🔔</div><h1><b>ME SUENA</b> - Activar mi timbre</h1><p>Compraste la chapa? Activála acá en 1 minuto. Sin llamar a nadie.</p>
+<div class="paso"><b>Paso 1 - Tu código</b><p>Está en tu chapa, abajo del QR. Ej: timbre-237</p><input id="codigo" placeholder="timbre-237"></div>
+<div class="paso"><b>Paso 2 - Tu nombre</b><input id="nombre" placeholder="Ej: Guada"></div>
+<div class="paso"><b>Paso 3 - Telegram, 10 segundos</b><p>1. Abrí Telegram<br>2. Buscá <b>@sebijimbot</b><br>3. Mandale <b>Hola</b><br>4. Volvé acá y apretá el botón</p><button class="tg" onclick="buscarTelegram()">✈️ YA LE MANDÉ HOLA AL BOT →</button><p id="estadoTg" style="font-size:12px;color:#00f5d4"></p></div>
+<button onclick="activar()">✅ ACTIVAR MI TIMBRE →</button>
+<p id="estado" style="color:#00f5d4;margin-top:10px"></p>
+<div id="resultado" style="display:none"><div class="ok"><b>✅ LISTO! Este timbre ya es tuyo</b><p id="textoResultado" style="color:#fff"></p></div><div class="qr-box"><b>🔔 TU QR PARA LA PUERTA</b><div id="qrPuerta"></div><div class="linkbox" id="linkPuerta"></div></div><div class="qr-box" style="background:#e8fff8"><b>🏠 TU PANEL DE DUEÑO</b><div id="qrPanel"></div><div class="linkbox" id="linkPanel"></div></div><button onclick="copiarPanel()">📋 COPIAR LINK DE MI PANEL</button><p style="font-size:12px">Guardá tu Panel. Cuando te toquen, te suena en Telegram aunque esté bloqueado.</p></div>
+</div>
+<script>
+const firebaseConfig={apiKey:"AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4",authDomain:"family-game-show.firebaseapp.com",projectId:"family-game-show",storageBucket:"family-game-show.appspot.com",messagingSenderId:"1093862512261",appId:"1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3"};
+firebase.initializeApp(firebaseConfig); const db=firebase.firestore();
+// ⚠️ PEGÁ ACÁ EL TOKEN DE TU BOT @sebijimbot - es el único token de todo el sistema
+const BOT_TOKEN = "PEGÁ_ACÁ_TU_TOKEN_DE_SEBIJIMBOT";
+const BOT_USERNAME = "sebijimbot";
+let miChatId = null, miNombreTg = "";
+function base(){return location.origin+location.pathname.replace('activar.html','');}
+async function buscarTelegram(){
+  const el=document.getElementById('estadoTg'); el.textContent='Buscando tu Hola en Telegram...';
+  try{
+    const r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/getUpdates');
+    const j=await r.json();
+    if(!j.result || !j.result.length){el.textContent='No veo ningún Hola todavía. Mandale Hola a @sebijimbot y apretá de nuevo.';return;}
+    // Agarro el último chat que habló, que casi seguro sos vos
+    const ultimo=j.result[j.result.length-1];
+    const chat=ultimo.message?ultimo.message.chat:ultimo.my_chat_member?ultimo.my_chat_member.chat:null;
+    if(!chat){el.textContent='No te encontré. Mandale Hola de nuevo y probá.';return;}
+    miChatId=chat.id; miNombreTg=(chat.first_name||'')+' '+(chat.last_name||'');
+    el.textContent='✅ Te encontré! Sos '+miNombreTg.trim()+' - Chat ID: '+miChatId+'. Ahora apretá ACTIVAR.';
+  }catch(e){el.textContent='Error: '+e.message;}
+}
+async function activar(){
+  const codigo=document.getElementById('codigo').value.trim().toLowerCase();
+  const nombre=document.getElementById('nombre').value.trim();
+  const estado=document.getElementById('estado');
+  if(!codigo||!nombre){alert('Poné código y nombre');return;}
+  if(!miChatId){alert('Primero mandale Hola a @sebijimbot y apretá YA LE MANDÉ HOLA');return;}
+  estado.textContent='Revisando si '+codigo+' está libre...';
+  const doc=await db.collection('mesuena_stock').doc(codigo).get();
+  if(!doc.exists){estado.textContent='Ese código no existe. Fijate que sea timbre-237, con guión.';alert('Ese código no existe');return;}
+  const d=doc.data();
+  if(d.estado==='ocupado'){estado.textContent='❌ Ese timbre ya tiene dueño: '+d.dueno+'. No se puede usar.';alert('Ese timbre ya tiene dueño: '+d.dueno);return;}
+  // Lo marca como ocupado + guarda dueño + telegram
+  await db.collection('mesuena_stock').doc(codigo).set({codigo,estado:'ocupado',dueno:nombre,tgChatId:miChatId,tgNombre:miNombreTg,activado:Date.now()},{merge:true});
+  await db.collection('timbre_config').doc(codigo).set({timbreActivo:true,nombre, tgToken:BOT_TOKEN, tgChatId:miChatId, actualizado:Date.now()},{merge:true});
+  // Muestra QRs
+  const linkV=base()+'timbre.html?casa='+encodeURIComponent(codigo)+'&dueno='+encodeURIComponent(nombre);
+  const linkP=base()+'panel.html?panel='+encodeURIComponent(codigo)+'&dueno='+encodeURIComponent(nombre);
+  document.getElementById('textoResultado').textContent='Timbre '+codigo+' a nombre de '+nombre+'. Ya te suena en Telegram.';
+  document.getElementById('linkPuerta').textContent=linkV;
+  document.getElementById('linkPanel').textContent=linkP;
+  document.getElementById('qrPuerta').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(linkV)+'">';
+  document.getElementById('qrPanel').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(linkP)+'">';
+  document.getElementById('resultado').style.display='block';
+  window._linkPanel=linkP;
+  estado.textContent='✅ Activado!';
+  // Mensaje de bienvenida en Telegram
+  fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:miChatId,text:'🔔 ¡Listo '+nombre+'! Tu timbre '+codigo+' ya es tuyo. Cuando te toquen te aviso acá.'})}).catch(()=>{});
+}
+function copiarPanel(){if(window._linkPanel)navigator.clipboard.writeText(window._linkPanel).then(()=>alert('Copiado! Guardalo.'));}
+</script></body></html>
