@@ -20,17 +20,32 @@ const BOT_USERNAME = "sebijimbot";
 let miChatId = null, miNombreTg = "";
 function base(){return location.origin+location.pathname.replace('activar.html','');}
 async function buscarTelegram(){
-  const el=document.getElementById('estadoTg'); el.textContent='Buscando tu Hola en Telegram...';
+  const codigo = document.getElementById('codigo').value.trim().toLowerCase();
+  const el = document.getElementById('estadoTg');
+  if(!codigo){ alert('Primero poné tu código, ej: timbre-001'); return; }
+  el.textContent = 'Buscando tu mensaje "Hola '+codigo+'" en Telegram...';
   try{
-    const r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/getUpdates');
-    const j=await r.json();
-    if(!j.result || !j.result.length){el.textContent='No veo ningún Hola todavía. Mandale Hola a @sebijimbot y apretá de nuevo.';return;}
-    const ultimo=j.result[j.result.length-1];
-    const chat=ultimo.message?ultimo.message.chat:ultimo.my_chat_member?ultimo.my_chat_member.chat:null;
-    if(!chat){el.textContent='No te encontré. Mandale Hola de nuevo y probá.';return;}
-    miChatId=chat.id; miNombreTg=(chat.first_name||'')+' '+(chat.last_name||'');
-    el.textContent='✅ Te encontré! Sos '+miNombreTg.trim()+' - Chat ID: '+miChatId+'. Ahora apretá ACTIVAR.';
-  }catch(e){el.textContent='Error: '+e.message;}
+    const r = await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/getUpdates');
+    const j = await r.json();
+    if(!j.result || !j.result.length){ el.textContent='No veo ningún mensaje. Mandale Hola '+codigo+' a @sebijimbot'; return; }
+    // Busca en TODOS los mensajes, no solo el último, el que tenga tu código
+    let encontrado = null;
+    for(let i=j.result.length-1; i>=0; i--){
+      const m = j.result[i].message;
+      if(!m || !m.text) continue;
+      if(m.text.toLowerCase().includes(codigo)){
+        encontrado = m.chat;
+        break;
+      }
+    }
+    if(!encontrado){
+      el.textContent = 'No encontré tu "Hola '+codigo+'". Mandale exactamente eso a @sebijimbot y apretá de nuevo.';
+      return;
+    }
+    miChatId = encontrado.id;
+    miNombreTg = (encontrado.first_name||'')+' '+(encontrado.last_name||'');
+    el.textContent = '✅ Te encontré! Sos '+miNombreTg.trim()+' - Chat ID: '+miChatId+'. Ahora apretá ACTIVAR.';
+  }catch(e){ el.textContent='Error: '+e.message; }
 }
 async function activar(){
   const codigo=document.getElementById('codigo').value.trim().toLowerCase();
