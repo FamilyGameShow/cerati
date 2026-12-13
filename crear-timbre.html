@@ -9,14 +9,13 @@
 </style></head><body>
 <div class="card" id="vistaCrear">
 <div style="font-size:48px">🔔</div><h1><b>ME SUENA</b> - Crear</h1><p>SOLO VOS. Acá creás timbres y generás el PDF para el cliente.</p>
-
-<!-- ===== NUEVO: STOCK 500 ===== -->
-<div class="box-stock"><b>📦 STOCK 500 TIMBRES</b><p style="font-size:12px">Apretá CREAR STOCK una sola vez. Te crea timbre-001 a timbre-500 como LIBRES. Después cada comprador se activa solo en activar.html.</p>
+<div class="box-stock"><b>📦 STOCK 500 TIMBRES</b><p style="font-size:12px">1. Apretá CREAR STOCK una sola vez. Te crea timbre-001 a timbre-500 como LIBRES.<br>2. Apretá GENERAR 500 CHAPAS y mandá a imprimir todo junto.<br>3. Cada comprador se activa solo en activar.html.</p>
 <button onclick="crearStock500()" style="background:#ffcc00">📦 CREAR STOCK 500 (una sola vez)</button>
+<button onclick="generarPlacas500()" style="background:#000;color:#00f5d4;border:2px solid #00f5d4">🖨️ GENERAR 500 CHAPAS PARA IMPRIMIR</button>
+<p style="font-size:12px">Te abre una ventana con las 500 chapas, cada una con su QR distinto. Imprimís todo junto.</p>
 <button class="sec" onclick="verStock()">👀 VER STOCK - Libres / Ocupados</button>
 <p id="estadoStock" style="font-size:12px;color:#00f5d4"></p><div id="listaStock" class="lista-stock" style="display:none"></div>
 <p style="font-size:12px">Link para el comprador: <b id="linkActivar" style="color:#fff"></b></p></div>
-
 <select id="crearTipo"><option value="Barrio">🏘️ Barrio</option><option value="Edificio">🏢 Edificio</option><option value="Pasillo">🏠 Pasillo</option><option value="Casa">🏡 Casa sola</option></select>
 <input id="crearZonaNombre" placeholder="Nombre zona: Ej: AMEBS"><input id="crearZonaId" placeholder="ID zona: Ej: amebs">
 <textarea id="crearUnidades" placeholder="Una unidad por renglón. Ej:&#10;Mz 5 Casa 29&#10;Mz 5 Casa 30"></textarea>
@@ -28,14 +27,13 @@
 <div id="crearResultadoSimple" style="display:none;text-align:left"><div class="qr-box"><b>🔔 QR PUERTA - timbre.html</b><div id="qrVisitante"></div><div class="linkbox" id="linkVisitante"></div></div><div class="qr-box"><b>🏠 QR DUEÑO - panel.html</b><div id="qrPanel"></div><div class="linkbox" id="linkPanel"></div></div><button style="background:#ffcc00" onclick="generarPDF()">📄 GENERAR PDF PARA EL CLIENTE</button></div>
 <p style="margin-top:14px">¿Ya tenés zona? <input id="buscarZonaId" placeholder="ID zona: Ej: amebs"><button class="sec" onclick="cargarZonaExistente()">🔍 BUSCAR ZONA</button><div id="listaZonaExistente"></div></p>
 </div>
-<div id="hojaPDF"><h1>🔔 <b>ME SUENA</b></h1><p style="font-size:20px;font-weight:800" id="pdfTitulo">ME SUENA</p><p>¡Gracias por tu compra! Cortá y pegá donde va.</p><div class="corte">✂️ CORTAR POR ACÁ ✂️</div><div class="bloque-cortar"><h2>TIMBRE<br><span>ME SUENA</span></h2><div class="sub">ESCANEÁ Y TOCÁ</div><p style="color:#aaa;font-size:13px">No hace falta golpear ni gritar</p><div class="qr" id="pdfQR"></div><div><span class="codigo" id="pdfCodigo">timbre-237</span></div><p style="color:#aaa;font-size:12px">Si no anda el QR, entrá a:<br><span id="pdfLinkVisitante"></span></p></div><div class="corte">✂️ RECORTABLE PUBLICIDAD ✂️</div><div class="sticker-publi"><b>🔔 ¿TE GUSTÓ ESTE TIMBRE?</b><br>Escaneá y pedí <b>ME SUENA</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=https%3A%2F%2Fwa.me%2F5492215983871%3Ftext%3DHola!%20Vi%20el%20timbre%20ME%20SUENA%20y%20quiero%20uno" style="width:130px;height:130px"><div style="font-size:11px;color:#666">Instalación en 15 min - La Plata<br>WhatsApp 221 598-3871</div></div><div class="bloque-info"><b>Para activar tu timbre - 1 minuto, sin llamar a nadie</b><ol><li>Entrá a <b>activar.html</b> - te lo pasamos con la compra</li><li>Poné tu código: <b id="pdfCodigo2">timbre-237</b> y tu nombre</li><li>En Telegram buscá <b>@sebijimbot</b> y mandale <b>Hola</b></li><li>Apretá ACTIVAR. Listo! Ya es tuyo y te suena aunque esté bloqueado. Si otro quiere activar el mismo código, le dice que ya tiene dueño.</li></ol><p style="font-size:12px;color:#888">Tema ntfy de respaldo: <b id="pdfTema"></b></p></div><div class="no-print"><button onclick="window.print()" style="width:auto;padding:12px 24px">🖨️ IMPRIMIR / PDF</button> <button onclick="cerrarPDF()" class="sec" style="width:auto;padding:12px 24px">Volver</button></div></div>
+<div id="hojaPDF"><h1>🔔 <b>ME SUENA</b></h1><p style="font-size:20px;font-weight:800" id="pdfTitulo">ME SUENA</p><p>¡Gracias por tu compra! Cortá y pegá donde va.</p><div class="corte">✂️ CORTAR POR ACÁ ✂️</div><div class="bloque-cortar"><h2>ME SUENA</h2><div style="color:#FFD600;font-weight:900;letter-spacing:2px;font-size:14px;margin:6px 0">TIMBRE DIGITAL</div><div class="sub">ESCANEÁ CON LA CÁMARA DE TU CELULAR</div><div class="qr" id="pdfQR"></div><div><span class="codigo" id="pdfCodigo">timbre-237</span></div><div style="font-size:16px;font-weight:900;margin-top:8px">ESCANEÁ PARA TOCAR TIMBRE</div><p style="color:#aaa;font-size:12px">Si no anda el QR, entrá a:<br><span id="pdfLinkVisitante"></span></p></div><div class="corte">✂️ RECORTABLE PUBLICIDAD ✂️</div><div class="sticker-publi"><b>🔔 ¿TE GUSTÓ ESTE TIMBRE?</b><br>Escaneá y pedí <b>ME SUENA</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=https%3A%2F%2Fwa.me%2F5492215983871%3Ftext%3DHola!%20Vi%20el%20timbre%20ME%20SUENA%20y%20quiero%20uno" style="width:130px;height:130px"><div style="font-size:11px;color:#666">Instalación en 15 min - La Plata<br>WhatsApp 221 598-3871</div></div><div class="bloque-info"><b>Para activar tu timbre - 1 minuto, sin llamar a nadie</b><ol><li>Entrá a <b>activar.html</b> - te lo pasamos con la compra</li><li>Poné tu código: <b id="pdfCodigo2">timbre-237</b> y tu nombre</li><li>En Telegram buscá <b>@sebijimbot</b> y mandale <b>Hola + tu código</b> - Ej: Hola timbre-237</li><li>Apretá ACTIVAR. Listo! Ya es tuyo y te suena aunque esté bloqueado. Si otro quiere activar el mismo código, le dice que ya tiene dueño.</li></ol><p style="font-size:12px;color:#888">Tema ntfy de respaldo: <b id="pdfTema"></b></p></div><div class="no-print"><button onclick="window.print()" style="width:auto;padding:12px 24px">🖨️ IMPRIMIR / PDF</button> <button onclick="cerrarPDF()" class="sec" style="width:auto;padding:12px 24px">Volver</button></div></div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4",authDomain:"family-game-show.firebaseapp.com",projectId:"family-game-show",storageBucket:"family-game-show.appspot.com",messagingSenderId:"1093862512261",appId:"1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3"};
 firebase.initializeApp(firebaseConfig); const db=firebase.firestore();
 let ultimoDueno='',ultimoCasa='',ultimoLinkV='',ultimoLinkP='';
 function base(){return location.origin+location.pathname.replace('crear_timbre.html','');}
 document.getElementById('linkActivar').textContent=base()+'activar.html';
-// ===== NUEVO: STOCK 500 =====
 async function crearStock500(){
   if(!confirm('¿Crear los 500 timbres timbre-001 a timbre-500 como LIBRES? Hacelo UNA sola vez.')) return;
   document.getElementById('estadoStock').textContent='Creando... esperá 30 seg, no cierres...';
@@ -57,6 +55,38 @@ async function verStock(){
   const lista=document.getElementById('listaStock'); lista.style.display='block'; lista.innerHTML=html;
 }
 setTimeout(verStock,1000);
+// ===== 500 CHAPAS - DISEÑO LINDO COMO LA PLACA 15x22 - SIN APOYÁ =====
+function generarPlacas500(){
+  const baseURL=base();
+  let html='<div style="background:#fff;color:#000;padding:10px;font-family:Arial">';
+  html+='<h2 style="text-align:center">ME SUENA - 500 CHAPAS - IMPRIMIR</h2>';
+  html+='<p style="text-align:center;font-size:12px">Cortá por la línea. Cada chapa tiene su código único. No mezclar.</p>';
+  for(let i=1;i<=500;i++){
+    const codigo='timbre-'+String(i).padStart(3,'0');
+    const link=baseURL+'timbre.html?casa='+encodeURIComponent(codigo)+'&dueno=ME%20SUENA';
+    const qr='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&color=000000&bgcolor=ffffff&data='+encodeURIComponent(link);
+    const qrVenta='https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=5&color=000000&bgcolor=ffffff&data='+encodeURIComponent('https://wa.me/5492215983871?text=Hola! Vi ME SUENA y quiero uno');
+    html+='<div style="width:320px;margin:12px auto;background:#000;border:4px solid #00E5A0;border-radius:18px;padding:18px 14px 12px;text-align:center;box-shadow:0 0 20px #00E5A0;page-break-inside:avoid">'
+      +'<div style="color:#00E5A0;font-size:42px;font-weight:900;letter-spacing:2px;line-height:1">ME SUENA</div>'
+      +'<div style="color:#FFD600;font-size:14px;font-weight:900;letter-spacing:3px;margin:6px 0">TIMBRE DIGITAL</div>'
+      +'<div style="color:#fff;font-size:14px;font-weight:800;margin-bottom:10px">TIMBRE DE ME SUENA</div>'
+      +'<div style="background:#fff;display:inline-block;padding:10px;border-radius:10px"><img src="'+qr+'" style="width:220px;height:220px;display:block"></div>'
+      +'<div style="color:#fff;font-size:20px;font-weight:900;margin:12px 0 2px">ESCANEÁ PARA TOCAR</div>'
+      +'<div style="color:#fff;font-size:20px;font-weight:900;margin-bottom:8px">TIMBRE</div>'
+      +'<div style="color:#fff;font-size:13px;font-weight:700;line-height:1.4">ESCANEÁ CON LA CÁMARA<br>DE TU CELULAR</div>'
+      +'<div><span style="display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:4px 12px;border-radius:20px;font-weight:900;font-size:12px;margin:10px 0">'+codigo+'</span></div>'
+      +'<div style="border-top:1px solid #333;padding-top:8px;text-align:left;display:flex;align-items:center;gap:8px">'
+      +'<div style="flex:1"><div style="color:#00E5A0;font-size:11px;font-weight:900">¿QUERÉS ME SUENA PARA TU CASA?</div><div style="color:#fff;font-size:11px">Escaneá y pedí el tuyo</div></div>'
+      +'<div style="background:#fff;padding:3px;border-radius:6px"><img src="'+qrVenta+'" style="width:48px;height:48px;display:block"></div>'
+      +'</div>'
+      +'</div>';
+  }
+  html+='</div>';
+  const w=window.open('','_blank');
+  w.document.write('<html><head><title>500 CHAPAS ME SUENA</title></head><body>'+html+'</body></html>');
+  w.document.close();
+  setTimeout(()=>{ w.print(); }, 1500);
+}
 async function crearZona(){const tipo=document.getElementById('crearTipo').value;const nombre=document.getElementById('crearZonaNombre').value.trim()||'Mi Zona';const zonaId=(document.getElementById('crearZonaId').value.trim().toLowerCase().replace(/\s+/g,'-')||'zona-'+Math.floor(Math.random()*9000));const lineas=document.getElementById('crearUnidades').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lineas.length){alert('Poné al menos una unidad');return;}const unidades=lineas.map(u=>{const casa=(zonaId+'-'+u.toLowerCase().replace(/[^a-z0-9]+/g,'-')).replace(/-+/g,'-');return{nombre:u,casaId:casa,activo:false,dueno:''};});await db.collection('mesuena_zonas').doc(zonaId).set({nombre,tipo,zonaId,unidades,creado:Date.now()});const linkZona=base()+'timbre.html?zona='+encodeURIComponent(zonaId);ultimoLinkV=linkZona;ultimoDueno=nombre;ultimoCasa=zonaId;document.getElementById('linkZona').textContent=linkZona;document.getElementById('qrZona').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(linkZona)+'">';document.getElementById('crearResultado').style.display='block';renderListaUnidades(zonaId,{nombre,tipo,zonaId,unidades},'listaUnidadesCrear');}
 async function cargarZonaExistente(){const zonaId=document.getElementById('buscarZonaId').value.trim().toLowerCase().replace(/\s+/g,'-');if(!zonaId){alert('Poné el ID');return;}const doc=await db.collection('mesuena_zonas').doc(zonaId).get();if(!doc.exists){alert('No encontré esa zona');return;}renderListaUnidades(zonaId,doc.data(),'listaZonaExistente');}
 function renderListaUnidades(zonaId,data,cont){let html='<p style="color:#fff;font-weight:800;margin-top:10px">Unidades de '+data.nombre+'</p>';data.unidades.forEach((u,idx)=>{const linkPanel=base()+'panel.html?panel='+encodeURIComponent(u.casaId)+'&dueno='+encodeURIComponent(u.nombre);html+='<div style="background:#111;border:1px solid #333;border-radius:10px;padding:10px;margin:6px 0;font-size:13px"><b>'+u.nombre+'</b> - '+(u.activo?'✅ ACTIVO':'🔒 BLOQUEADO')+'<br><button class="sec" onclick="activarUnidad(\''+zonaId+'\','+idx+',\''+cont+'\')">✅ ACTIVAR</button><div id="qr-auto-'+cont+'-'+idx+'" style="display:none;background:#fff;color:#000;border-radius:10px;padding:12px;margin-top:8px;text-align:center"></div></div>';});document.getElementById(cont).innerHTML=html;}
