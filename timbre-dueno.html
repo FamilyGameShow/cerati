@@ -1,59 +1,39 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Timbre - Viendo en vivo</title>
-<style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: sans-serif; background: #000; color: white; min-height: 100dvh; display: flex; flex-direction: column; }
-  header { padding: 14px 16px; background: #111; display: flex; align-items: center; justify-content: space-between; }
-  header b { font-size: 17px; }
-  .live { background: #ff0000; color: white; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
-  .video-wrap { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; min-height: 60vh; }
-  iframe { width: 100%; height: 70vh; border: none; background: #000; }
-  .botones { padding: 16px; display: flex; gap: 10px; }
-  .botones a, .botones button { flex: 1; text-align: center; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; border: none; cursor: pointer; text-decoration: none; }
-  .hablar { background: #25D366; color: #000; }
-  .cerrar { background: #333; color: white; }
-  .ayuda { text-align: center; color: #888; font-size: 13px; padding: 0 16px 16px; }
-</style>
-</head>
-<body>
-<header>
-  <b id="titulo">🔔 Alguien en la puerta</b>
-  <span class="live">● EN VIVO</span>
-</header>
-
-<div class="video-wrap">
-  <iframe id="visor" allow="autoplay; camera; microphone" allowfullscreen></iframe>
-</div>
-
-<div class="botones">
-  <button class="hablar" onclick="hablar()">🎤 HABLAR</button>
-  <button class="cerrar" onclick="window.close()">Cerrar</button>
-</div>
-<p class="ayuda" id="ayuda">Si no se ve, esperá 3 segundos. El visitante tiene que permitir la cámara.</p>
-
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA - Panel</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:12px}.card{width:100%;max-width:460px;text-align:center;background:#151515;padding:20px;border-radius:16px;border:1px solid #222}h1{font-size:24px}h1 b{color:#00f5d4}p{color:#aaa;font-size:14px;margin:10px 0;line-height:1.4}input{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px}button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;font-size:16px;width:100%;cursor:pointer;margin-top:8px}button.sec{background:#222;color:#fff;border:1px solid #444}button.msg{background:#fff;color:#000;padding:12px;font-size:15px}button.habla{background:#25D366;color:#000;padding:18px;font-size:18px}button.habla.activo{background:#f00;color:#fff}.video-box{width:100%;height:420px;background:#111;border-radius:12px;overflow:hidden;margin-top:14px;display:none;position:relative}.video-box video{width:100%;height:100%;object-fit:cover}.live{position:absolute;top:10px;left:10px;background:#f00;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800}.box-telegram{background:#0a2e29;border:1px solid #00f5d4;border-radius:12px;padding:14px;margin-top:12px;text-align:left}.ayuda{font-size:12px;color:#888;margin-top:10px}</style></head><body>
+<div class="card" id="vistaPanel"><div style="font-size:48px">🏠</div><h1 id="tituloPanel">Panel de tu casa</h1><p>Dejá esta página abierta. Cuando toquen, suena acá.</p><button id="btnActivarPanel" onclick="activarPanel()">🔔 ACTIVAR MI TIMBRE</button><p id="estadoPanel" class="ayuda">Apretá ACTIVAR y dejá el celu enchufado.</p><button id="btnOnOffTimbre" onclick="cambiarOnOffTimbre()" style="background:#00c853;color:#fff">🟢 TIMBRE ACTIVADO</button><p id="textoOnOff" class="ayuda" style="color:#00c853">Tu timbre suena.</p>
+<div class="box-telegram"><b style="color:#fff">✈️ TELEGRAM - Para que suene aunque esté bloqueado</b><p>1. Telegram: @BotFather → /newbot → Token<br>2. Telegram: @userinfobot → Chat ID<br>3. Pegá los 2 acá y guardá.</p><input id="tgToken" placeholder="Token del Bot"><input id="tgChatId" placeholder="Tu Chat ID"><button onclick="guardarTelegram()" style="background:#229ED9">💾 GUARDAR TELEGRAM</button><button class="sec" onclick="probarTelegram()">🧪 PROBAR</button><p id="estadoTelegram" class="ayuda">Sin Telegram, solo suena si dejás esta página abierta.</p></div>
+<div style="background:#111;border:1px dashed #00f5d4;border-radius:12px;padding:14px;margin-top:12px;text-align:left"><b style="color:#fff">📍 UBICACIÓN DE TU PUERTA</b><p class="ayuda" id="estadoUbi">Si no guardás ubicación, anda igual sin control de distancia.</p><button onclick="guardarUbicacionPuerta()" style="background:#ffcc00">📍 ESTOY EN MI PUERTA - GUARDAR</button><p class="ayuda">Parate en la puerta y tocá. Después solo tocan los que están a menos de 80m.</p></div>
+<div class="video-box" id="boxPanel"><video id="videoPanel" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div><p id="nombreVisitantePanel" style="font-size:18px;font-weight:800;margin-top:10px"></p><p id="debugPanel" class="ayuda"></p><div id="controlesPanel" style="display:none"><button class="habla" onpointerdown="empezarHablar()" onpointerup="terminarHablar()" onpointerleave="terminarHablar()">🎤 MANTENER PARA HABLAR</button><button class="msg" onclick="mandarMsg('🏃 Ahí voy, esperame')">🏃 Ahí voy</button><button class="msg" onclick="mandarMsg('🏠 No estoy en casa')">🏠 No estoy</button><button class="msg" onclick="mandarMsg('📦 Dejá el paquete al vecino')">📦 Al vecino</button><input id="msgCustomPanel" placeholder="Escribí lo que quieras..."><button class="sec" onclick="mandarMsgCustom('msgCustomPanel')">✉️ ENVIAR</button></div></div>
+<div class="card" id="vistaDueno" style="display:none"><div style="display:flex;justify-content:space-between;align-items:center"><b id="tituloDueno">🔔 Alguien en la puerta</b><span style="background:#f00;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800">● EN VIVO</span></div><div class="video-box" style="display:block"><video id="videoDueno" autoplay muted playsinline></video><div class="live">● EN VIVO</div></div><p id="ayudaDueno" class="ayuda">Conectando...</p><button class="habla" onpointerdown="empezarHablar()" onpointerup="terminarHablar()" onpointerleave="terminarHablar()">🎤 MANTENER PARA HABLAR</button><button class="msg" onclick="mandarMsg('🏃 Ahí voy, esperame')">🏃 Ahí voy</button><button class="msg" onclick="mandarMsg('🏠 No estoy en casa')">🏠 No estoy</button><button class="msg" onclick="mandarMsg('📦 Dejá el paquete al vecino')">📦 Al vecino</button><input id="msgCustomDueno" placeholder="Escribí lo que quieras..."><button class="sec" onclick="mandarMsgCustom('msgCustomDueno')">✉️ ENVIAR</button></div>
 <script>
-  const params = new URLSearchParams(window.location.search);
-  const vivo = params.get('vivo') || '';
-  const nombre = params.get('nombre') || 'Visitante';
-  document.getElementById('titulo').textContent = '🔔 ' + decodeURIComponent(nombre) + ' en la puerta';
-
-  if (!vivo) {
-    document.getElementById('ayuda').textContent = 'No hay ID de vivo. Abrí este link desde la notificación de ntfy.';
-  } else {
-    // Vista del dueño - solo ver, sin pedir cámara
-    document.getElementById('visor').src = 'https://vdo.ninja/?view=' + vivo + '&cleanoutput&autoplay&cleanviewer&hidehome';
-  }
-
-  function hablar() {
-    // Para hablarle, abrimos el mismo vivo pero con audio de ida y vuelta
-    // Es solo apretar un botón, no hay que crear cuenta
-    const url = 'https://vdo.ninja/?view=' + vivo + '&cleanoutput&autoplay&cleanviewer&hidehome&mic';
-    window.open(url, '_blank');
-  }
-</script>
-</body>
-</html>
+const firebaseConfig={apiKey:"AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4",authDomain:"family-game-show.firebaseapp.com",projectId:"family-game-show",storageBucket:"family-game-show.appspot.com",messagingSenderId:"1093862512261",appId:"1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3"};
+firebase.initializeApp(firebaseConfig); const db=firebase.firestore();
+const ahiVoyConfig={apiKey:"AIzaSyCkHUBYGd7Kf1D5_JW8r-tF7sL_KmkxVFM",authDomain:"ahi-voy-laplata.firebaseapp.com",projectId:"ahi-voy-laplata",storageBucket:"ahi-voy-laplata.firebasestorage.app",messagingSenderId:"562334741077",appId:"1:562334741077:web:0bf040ec518f5b1f1b1adc"};
+let dbAhiVoy=null; try{dbAhiVoy=firebase.initializeApp(ahiVoyConfig,"ahiVoy").firestore();}catch(e){dbAhiVoy=firebase.app("ahiVoy").firestore();}
+const ice={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const params=new URLSearchParams(location.search); const panelCasa=params.get('panel'); const vivo=params.get('vivo'); const casaParam=params.get('casa'); const nombreParam=params.get('nombre');
+const casaId=(panelCasa||casaParam||'casa-seba-2688').trim().toLowerCase(); const nombreCasa=params.get('dueno')?decodeURIComponent(params.get('dueno')):'Seba';
+document.getElementById('tituloPanel').textContent='Panel de '+nombreCasa;
+let pc=null,vivoActual=null,audioCtx=null,micStream=null,micTrack=null,panelActivo=false,timbreActivo=false;
+async function guardarEstadoEnAmbos(e){const p={timbreActivo:e,actualizado:Date.now()};try{await db.collection('timbre_config').doc(casaId).set(p,{merge:true});}catch(e){}try{if(dbAhiVoy)await dbAhiVoy.collection('timbre_config').doc(casaId).set(p,{merge:true});}catch(e){}}
+async function cargarEstadoTimbre(){try{let a=null;try{if(dbAhiVoy)a=await dbAhiVoy.collection('timbre_config').doc(casaId).get();}catch(e){}let v=null;try{v=await db.collection('timbre_config').doc(casaId).get();}catch(e){}if(a&&a.exists&&typeof a.data().timbreActivo==='boolean')timbreActivo=a.data().timbreActivo===true;else if(v&&v.exists&&typeof v.data().timbreActivo==='boolean')timbreActivo=v.data().timbreActivo===true;else{timbreActivo=false;await guardarEstadoEnAmbos(false);}actualizarBotonOnOff();}catch(e){actualizarBotonOnOff();}}
+function actualizarBotonOnOff(){const b=document.getElementById('btnOnOffTimbre');const t=document.getElementById('textoOnOff');if(!b)return;if(timbreActivo){b.style.background='#00c853';b.textContent='🟢 TIMBRE ACTIVADO - TOCÁ PARA APAGAR';t.style.color='#00c853';t.textContent='Tu timbre suena.';}else{b.style.background='#ff4444';b.textContent='🔴 TIMBRE APAGADO - TOCÁ PARA PRENDER';t.style.color='#ff4444';t.textContent='Tu timbre NO suena.';}}
+async function cambiarOnOffTimbre(){timbreActivo=!timbreActivo;await guardarEstadoEnAmbos(timbreActivo);actualizarBotonOnOff();alert(timbreActivo?'Timbre prendido':'Timbre apagado');}
+setTimeout(cargarEstadoTimbre,600);
+async function guardarTelegram(){const token=document.getElementById('tgToken').value.trim();const chatId=document.getElementById('tgChatId').value.trim();if(!token||!chatId){alert('Pegá Token y Chat ID');return;}await db.collection('timbre_config').doc(casaId).set({tgToken:token,tgChatId:chatId,actualizado:Date.now()},{merge:true});try{if(dbAhiVoy)await dbAhiVoy.collection('timbre_config').doc(casaId).set({tgToken:token,tgChatId:chatId,actualizado:Date.now()},{merge:true});}catch(e){}document.getElementById('estadoTelegram').textContent='✅ Telegram guardado!';alert('Listo! Telegram guardado');}
+async function cargarTelegram(){try{const doc=await db.collection('timbre_config').doc(casaId).get();if(doc.exists&&doc.data().tgToken){document.getElementById('tgToken').value=doc.data().tgToken||'';document.getElementById('tgChatId').value=doc.data().tgChatId||'';document.getElementById('estadoTelegram').textContent='✅ Telegram ya guardado.';}}catch(e){}}
+setTimeout(cargarTelegram,700);
+async function probarTelegram(){const token=document.getElementById('tgToken').value.trim();const chatId=document.getElementById('tgChatId').value.trim();if(!token||!chatId){alert('Pegá Token y Chat ID');return;}try{const r=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text:'🔔 PRUEBA ME SUENA - Tu timbre de '+casaId+' anda!'})});if(r.ok)alert('¿Te llegó a Telegram?');else alert('No anduvo. Hablale primero al bot con un Hola.');}catch(e){alert('Error: '+e.message);}}
+async function guardarUbicacionPuerta(){const el=document.getElementById('estadoUbi');el.textContent='Pidiendo ubicación...';navigator.geolocation.getCurrentPosition(async pos=>{await db.collection('timbre_config').doc(casaId).set({lat:pos.coords.latitude,lng:pos.coords.longitude,nombre:nombreCasa,actualizado:Date.now()},{merge:true});el.textContent='✅ Ubicación guardada! Solo tocan a menos de 80m.';alert('Listo! Ubicación guardada');},()=>alert('Activá GPS'),{enableHighAccuracy:true,timeout:10000});}
+async function activarPanel(){if(panelActivo)return;panelActivo=true;document.getElementById('btnActivarPanel').textContent='✅ ACTIVADO';document.getElementById('estadoPanel').textContent='Escuchando timbres de '+casaId+'...';try{await navigator.wakeLock.request('screen');}catch(e){}try{micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});micTrack=micStream.getAudioTracks()[0];micTrack.enabled=false;}catch(e){}sonarTimbre();db.collection('timbre_vivo').onSnapshot(snap=>{snap.docChanges().forEach(ch=>{if(ch.type!=='added')return;const d=ch.doc.data();if(!d||d.casa!==casaId)return;if(Date.now()-d.creado>90000)return;if(ch.doc.id===vivoActual)return;vivoActual=ch.doc.id;document.getElementById('nombreVisitantePanel').textContent='🔔 '+(d.nombre||'Visitante')+' está en la puerta';document.getElementById('boxPanel').style.display='block';document.getElementById('controlesPanel').style.display='block';sonarTimbre();if(navigator.vibrate)navigator.vibrate([500,200,500]);conectarDueno(vivoActual,'videoPanel','debugPanel');});});}
+function sonarTimbre(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();[0,0.7,1.4].forEach(t=>{const o=audioCtx.createOscillator();const g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=880;o.start(audioCtx.currentTime+t);o.stop(audioCtx.currentTime+t+0.5);});}catch(e){}}
+if(vivo){document.getElementById('vistaPanel').style.display='none';document.getElementById('vistaDueno').style.display='block';vivoActual=vivo;if(nombreParam)document.getElementById('tituloDueno').textContent='🔔 '+decodeURIComponent(nombreParam)+' en la puerta';(async()=>{try{micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});micTrack=micStream.getAudioTracks()[0];micTrack.enabled=false;}catch(e){}})();conectarDueno(vivo,'videoDueno','ayudaDueno');}
+async function conectarDueno(vivoId,videoId,debugId){try{if(pc)pc.close();}catch(e){}const docRef=db.collection('timbre_vivo').doc(vivoId);pc=new RTCPeerConnection(ice);pc.addTransceiver('video',{direction:'recvonly'});const at=pc.addTransceiver('audio',{direction:'sendrecv'});if(micTrack){try{at.sender.replaceTrack(micTrack);}catch(e){}}const ve=document.getElementById(videoId);ve.muted=true;const de=debugId?document.getElementById(debugId):null;pc.ontrack=e=>{if(e.track===micTrack)return;if(e.track.kind==='video'){ve.srcObject=e.streams[0];ve.play().catch(()=>{});}};docRef.onSnapshot(async s=>{const d=s.data();if(!d)return;if(d.offer&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.offer));const ans=await pc.createAnswer();await pc.setLocalDescription(ans);await docRef.update({answer:{type:ans.type,sdp:ans.sdp}});}});pc.onicecandidate=e=>{if(e.candidate)docRef.collection('calleeCandidates').add(e.candidate.toJSON());};docRef.collection('callerCandidates').onSnapshot(s=>{s.docChanges().forEach(ch=>{if(ch.type==='added')pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));});});}
+function empezarHablar(){if(micTrack)micTrack.enabled=true;document.querySelectorAll('.habla').forEach(b=>b.classList.add('activo'));}
+function terminarHablar(){if(micTrack)micTrack.enabled=false;document.querySelectorAll('.habla').forEach(b=>b.classList.remove('activo'));}
+function mandarMsg(t){if(!vivoActual)return;db.collection('timbre_vivo').doc(vivoActual).collection('mensajes').add({texto:t,ts:Date.now(),de:'dueno'});}
+function mandarMsgCustom(id){const v=document.getElementById(id).value.trim();if(!v)return;mandarMsg(v);document.getElementById(id).value='';}
+</script></body></html>
