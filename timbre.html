@@ -1,35 +1,76 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA</title>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA - Timbre</title>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;min-height:100dvh;display:flex;justify-content:center;padding:12px}.card{width:100%;max-width:460px;text-align:center;background:#151515;padding:20px;border-radius:16px;border:1px solid #222}h1{font-size:24px}h1 b{color:#00f5d4}p{color:#aaa;font-size:14px;margin:10px 0;line-height:1.4}input{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px}button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;font-size:16px;width:100%;cursor:pointer;margin-top:8px}button.sec{background:#222;color:#fff;border:1px solid #444}.video-box{width:100%;height:420px;background:#111;border-radius:12px;overflow:hidden;margin-top:14px;display:none;position:relative}.video-box video{width:100%;height:100%;object-fit:cover}.live{position:absolute;top:10px;left:10px;background:#ff0000;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800}.banner-msg{display:none;background:#00f5d4;color:#000;padding:16px;border-radius:12px;font-size:20px;font-weight:900;margin-top:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;text-align:left}.unidad{background:#222;border:1px solid #444;border-radius:12px;padding:14px;cursor:pointer}.unidad b{font-size:16px;display:block}.unidad span{font-size:12px;color:#aaa}.unidad.bloq{opacity:.55}.unidad.activa{border-color:#00f5d4;background:#0a2e29}.chip{display:inline-block;background:#222;border:1px solid #444;padding:8px 12px;border-radius:20px;font-size:14px;margin:4px;cursor:pointer}.chip.sel{background:#00f5d4;color:#000;font-weight:800}</style></head><body>
-<!-- Si es ?zona= entra acá, si es ?casa= entra abajo -->
-<div class="card" id="vistaZona" style="display:none"><div style="font-size:48px">🔔</div><h1><b>ME SUENA</b></h1><h1 id="tituloZona">Barrio</h1><p id="textoZona">¿A qué casa venís?</p><input id="buscadorZona" placeholder="Buscar... Ej: Mz 5, Casa 29" oninput="renderZona()"><div id="filtrosManzana"></div><div class="grid" id="gridZona"></div><p style="font-size:12px;color:#888;margin-top:10px">Si tu casa sale con 🔒, todavía no tiene ME SUENA.</p></div>
-<div class="card" id="vistaTimbre"><div style="font-size:56px">🔔</div><h1 id="tituloTimbre">ME SUENA</h1><p id="textoTimbre">Escribí tu nombre y tocá el timbre.</p><input id="nombre" placeholder="Tu nombre"><button id="btn" onclick="tocar()">🔔 TOCAR TIMBRE</button><div id="estado" style="margin-top:12px;color:#00f5d4;font-size:14px"></div><div class="video-box" id="boxVisitante"><video id="videoVisitante" autoplay muted playsinline></video><div class="live">● VOS EN VIVO</div></div><div class="banner-msg" id="bannerMsgVisitante"></div><p id="ayudaVisitante" style="display:none;font-size:12px;color:#888">Estás en vivo. Si el dueño te habla, lo vas a escuchar acá.</p></div>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:12px;min-height:100vh}.card{width:100%;max-width:460px;text-align:center;background:#151515;padding:24px 20px;border-radius:16px;border:1px solid #222;height:fit-content}h1{font-size:26px;line-height:1.2}h1 b{color:#00f5d4}.sub{color:#FFD600;font-weight:900;letter-spacing:3px;font-size:13px;margin:8px 0}.desc{color:#aaa;font-size:14px;margin:10px 0;line-height:1.5}.big-btn{background:#00f5d4;color:#000;border:0;padding:20px;border-radius:50px;font-weight:900;font-size:20px;width:100%;cursor:pointer;margin-top:14px;box-shadow:0 0 20px rgba(0,245,212,.4)} .big-btn:active{transform:scale(.97)} .sec{background:#222;color:#fff;border:1px solid #444;padding:14px;border-radius:30px;width:100%;font-weight:800;cursor:pointer;margin-top:10px} input,textarea{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px} textarea{text-align:left;height:80px;font-size:14px} .ok{background:#0a2e29;border:1px solid #00f5d4;border-radius:12px;padding:14px;margin:12px 0;display:none} .warn{background:#2e1a00;border:1px solid #ffcc00;border-radius:12px;padding:14px;margin:12px 0;font-size:13px;color:#ffcc00} .codigo{display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:4px 12px;border-radius:20px;font-weight:900;font-size:12px;margin:8px 0}</style></head><body>
+<div class="card">
+<div style="font-size:52px">🔔</div>
+<h1 id="tituloTimbre">ME SUENA</h1>
+<div class="sub">TIMBRE DIGITAL</div>
+<div><span class="codigo" id="codigoTimbre">timbre-002</span></div>
+<p class="desc" id="descTimbre">Escaneaste el timbre. Apretá el botón para avisarle al dueño.</p>
+
+<div id="cajaNoActivado" class="warn" style="display:none">⚠️ Este timbre todavía no está activado.<br>Si lo compraste, activalo en <b>activar.html</b> con tu código.<br>Igual podés probar tocar, pero puede que no le llegue a nadie.</div>
+
+<input id="nombreVisitante" placeholder="Tu nombre (opcional): Ej: Delivery">
+<textarea id="mensajeVisitante" placeholder="Mensaje opcional: Ej: Te dejé el paquete en la puerta"></textarea>
+<button class="big-btn" id="btnTocar" onclick="tocarTimbre()">🔔 TOCAR TIMBRE</button>
+<button class="sec" onclick="tocarTimbre(true)">📦 SOY DELIVERY / DEJÉ PAQUETE</button>
+
+<div id="mensajeOk" class="ok">✅ <b>¡Timbre enviado!</b><br><span id="textoOk">Ya le avisamos al dueño. Esperá que te atienda.</span></div>
+<p style="font-size:12px;color:#666;margin-top:16px">ME SUENA - La Plata<br>¿Querés uno? WhatsApp 221 598-3871</p>
+<p style="font-size:11px;color:#555;margin-top:6px">Si no anda, entrá a <span id="linkActual"></span></p>
+</div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4",authDomain:"family-game-show.firebaseapp.com",projectId:"family-game-show",storageBucket:"family-game-show.appspot.com",messagingSenderId:"1093862512261",appId:"1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3"};
 firebase.initializeApp(firebaseConfig); const db=firebase.firestore();
-const ahiVoyConfig={apiKey:"AIzaSyCkHUBYGd7Kf1D5_JW8r-tF7sL_KmkxVFM",authDomain:"ahi-voy-laplata.firebaseapp.com",projectId:"ahi-voy-laplata",storageBucket:"ahi-voy-laplata.firebasestorage.app",messagingSenderId:"562334741077",appId:"1:562334741077:web:0bf040ec518f5b1f1b1adc"};
-let dbAhiVoy=null; try{dbAhiVoy=firebase.initializeApp(ahiVoyConfig,"ahiVoy").firestore();}catch(e){dbAhiVoy=firebase.app("ahiVoy").firestore();}
-const ice={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
-const params=new URLSearchParams(location.search); const casaParam=params.get('casa'); const duenoParam=params.get('dueno'); const zonaParam=params.get('zona');
-const nombreCasa=duenoParam?decodeURIComponent(duenoParam):'Seba'; const casaId=(casaParam||'casa-seba-2688').trim().toLowerCase();
-document.getElementById('tituloTimbre').textContent='ME SUENA - '+nombreCasa;
-let pc=null,localStream=null,vivoActual=null,micStream=null,micTrack=null; let unidadesZona=[],filtroManzana='';
-function calcDist(a,b,c,d){const R=6371000,la=(c-a)*Math.PI/180,lo=(d-b)*Math.PI/180;const x=Math.sin(la/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(lo/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
-async function mandarTelegram(casa,nombreVisitante,linkDueno){try{const doc=await db.collection('timbre_config').doc(casa).get();if(!doc.exists)return;const d=doc.data();if(!d.tgToken||!d.tgChatId)return;await fetch('https://api.telegram.org/bot'+d.tgToken+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:d.tgChatId,text:'🔔 ME SUENA: '+nombreVisitante+' está en la puerta de '+casa+'\nTocá acá para verlo: '+linkDueno})});}catch(e){}}
-if(zonaParam){document.getElementById('vistaTimbre').style.display='none';document.getElementById('vistaZona').style.display='block';db.collection('mesuena_zonas').doc(zonaParam).onSnapshot(doc=>{if(!doc.exists){document.getElementById('tituloZona').textContent='Zona no encontrada';return;}const d=doc.data();unidadesZona=d.unidades||[];document.getElementById('tituloZona').textContent=d.tipo+' '+d.nombre;renderZona();});}
-function renderZona(){const q=(document.getElementById('buscadorZona').value||'').toLowerCase();const grid=document.getElementById('gridZona');const f=unidadesZona.filter(u=>{if(filtroManzana&&!u.nombre.toUpperCase().includes(filtroManzana))return false;if(q&&!u.nombre.toLowerCase().includes(q))return false;return true;});if(!f.length){grid.innerHTML='<p style="color:#888">No hay resultados.</p>';return;}grid.innerHTML=f.map(u=>{if(!u.activo)return '<div class="unidad bloq" onclick="alert(\'Todavía no tiene ME SUENA. WhatsApp 221 598-3871\')"><b>🔒 '+u.nombre+'</b><span>Próximamente</span></div>';const l=location.origin+location.pathname+'?casa='+encodeURIComponent(u.casaId)+'&dueno='+encodeURIComponent(u.nombre);return '<div class="unidad activa" onclick="location.href=\''+l+'\'"><b>🔔 '+u.nombre+'</b><span>Tocá para tocar</span></div>';}).join('');}
-async function tocar(){
-  try{const c1=await db.collection('timbre_config').doc(casaId).get();const c2=dbAhiVoy?await dbAhiVoy.collection('timbre_config').doc(casaId).get():null;if((c1.exists&&c1.data().timbreActivo===false)||(c2&&c2.exists&&c2.data().timbreActivo===false)){document.getElementById('estado').textContent='🔴 El dueño apagó el timbre';alert('🔴 El dueño apagó su timbre');return;}if(c1.exists&&c1.data().lat){document.getElementById('estado').textContent='Verificando que estés en la puerta...';const pos=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{enableHighAccuracy:true,timeout:10000}));const d=calcDist(pos.coords.latitude,pos.coords.longitude,c1.data().lat,c1.data().lng);if(d>80){document.getElementById('estado').textContent='Estás a '+Math.round(d)+'m. Acercate.';alert('Tenés que estar en la puerta. Estás a '+Math.round(d)+'m');return;}}
-  }catch(e){document.getElementById('estado').textContent='Activá GPS y probá de nuevo.';return;}
-  const nombre=document.getElementById('nombre').value.trim()||'Visitante';const btn=document.getElementById('btn');const estado=document.getElementById('estado');const vivoId='timbre-'+Math.floor(100000+Math.random()*900000);vivoActual=vivoId;
-  const base=location.origin+location.pathname.replace('timbre.html','');const linkDueno=base+'panel.html?vivo='+vivoId+'&nombre='+encodeURIComponent(nombre)+'&casa='+encodeURIComponent(casaId);
-  btn.disabled=true;btn.textContent='Prendiendo cámara...';estado.textContent='Pidiendo cámara...';
-  try{localStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480}},audio:true});document.getElementById('videoVisitante').srcObject=localStream;document.getElementById('boxVisitante').style.display='block';document.getElementById('ayudaVisitante').style.display='block';document.getElementById('tituloTimbre').textContent='Estás en vivo';document.getElementById('textoTimbre').textContent='Te están viendo. No salgas de acá.';document.getElementById('nombre').style.display='none';btn.textContent='🔔 TOCAR DE NUEVO';btn.disabled=false;
-  const docRef=db.collection('timbre_vivo').doc(vivoId);pc=new RTCPeerConnection(ice);const rs=new MediaStream();const au=new Audio();au.autoplay=true;pc.ontrack=e=>{if(e.track.kind==='audio'){rs.addTrack(e.track);au.srcObject=rs;au.play().catch(()=>{});}};localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));pc.onicecandidate=e=>{if(e.candidate)docRef.collection('callerCandidates').add(e.candidate.toJSON());};const offer=await pc.createOffer();await pc.setLocalDescription(offer);await docRef.set({offer:{type:offer.type,sdp:offer.sdp},nombre,creado:Date.now(),casa:casaId});docRef.onSnapshot(async s=>{const d=s.data();if(d&&d.answer&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.answer));estado.textContent='¡Listo! Ya te están viendo.';}});docRef.collection('calleeCandidates').onSnapshot(s=>{s.docChanges().forEach(ch=>{if(ch.type==='added')pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));});});
-  db.collection('timbre_vivo').doc(vivoId).collection('mensajes').orderBy('ts','desc').limit(1).onSnapshot(s=>{s.forEach(doc=>{const b=document.getElementById('bannerMsgVisitante');b.style.display='block';b.textContent=doc.data().texto;});});
-  await mandarTelegram(casaId,nombre,linkDueno);await fetch('https://ntfy.sh/'+encodeURIComponent(casaId),{method:'POST',headers:{'Title':'ME SUENA: '+nombre+' esta en la puerta'},body:'Toco '+nombre+'. Apreta para verlo: '+linkDueno}).catch(()=>{});estado.textContent='¡Listo! Ya le avisamos por Telegram. Quedate acá.';
-  }catch(e){estado.textContent='No se pudo: '+e.message;btn.disabled=false;btn.textContent='🔔 TOCAR TIMBRE';}
+
+const params=new URLSearchParams(location.search);
+const casaId=(params.get('casa')||params.get('panel')||'timbre-001').trim();
+const zonaId=params.get('zona')||'';
+const duenoParam=params.get('dueno')||'';
+
+document.getElementById('codigoTimbre').textContent=casaId;
+document.getElementById('linkActual').textContent=location.href;
+
+// ARREGLO: no hay nombre por defecto. Si no viene dueño, queda vacío y abajo busca el real en Firebase
+const nombreCasa = duenoParam ? decodeURIComponent(duenoParam) : '';
+if(nombreCasa && nombreCasa!=='ME SUENA'){
+  document.getElementById('tituloTimbre').textContent='ME SUENA - '+nombreCasa;
+} else {
+  document.getElementById('tituloTimbre').textContent='ME SUENA';
 }
-</script></body></html>
+
+// Busca el dueño real en Firebase, no en el link
+async function cargarNombreDueno(){
+  try{
+    // 1. Stock 500 timbres - es donde queda guardado quién activó
+    const docStock = await db.collection('mesuena_stock').doc(casaId).get();
+    if(docStock.exists && docStock.data().dueno){
+      document.getElementById('tituloTimbre').textContent='ME SUENA - '+docStock.data().dueno;
+      document.getElementById('descTimbre').textContent='Estás por tocar el timbre de '+docStock.data().dueno+'. Apretá el botón para avisarle.';
+      return;
+    }
+    // 2. Config vieja / casa sola
+    const docCfg = await db.collection('timbre_config').doc(casaId).get();
+    if(docCfg.exists && docCfg.data().nombre){
+      document.getElementById('tituloTimbre').textContent='ME SUENA - '+docCfg.data().nombre;
+      document.getElementById('descTimbre').textContent='Estás por tocar el timbre de '+docCfg.data().nombre+'. Apretá el botón para avisarle.';
+      return;
+    }
+    // 3. Zona (barrio / edificio)
+    if(zonaId){
+      const docZona = await db.collection('mesuena_zonas').doc(zonaId).get();
+      if(docZona.exists){
+        document.getElementById('tituloTimbre').textContent='ME SUENA - '+docZona.data().nombre;
+        document.getElementById('descTimbre').textContent='Estás en la entrada de '+docZona.data().nombre+'. Elegí a quién llamar o tocá para avisar.';
+        return;
+      }
+    }
+    // 4. Todavía no tiene dueño - genérico, NUNCA Seba
+    if(casaId.indexOf('timbre-')===0){
+      const numero=casaId.replace('timbre-','');
+      document.getElementById('tituloTimbre').textContent='ME SUENA - TIMBRE N° '+numero;
+      document.getElementById('descTimbre').textContent='Timbre N° '+numero+'. Todavía no está activado. Si lo compraste, activalo con tu código.';
+      document.getElementById('cajaNoActivado').style.display='block';
+    } else
