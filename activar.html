@@ -1,96 +1,61 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA - Crear</title>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA - Activar mi timbre</title>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:12px}.card{width:100%;max-width:460px;text-align:center;background:#151515;padding:20px;border-radius:16px;border:1px solid #222}h1{font-size:24px}h1 b{color:#00f5d4}p{color:#aaa;font-size:14px;margin:10px 0;line-height:1.4}input,select,textarea{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px}textarea{text-align:left;height:110px;font-size:14px}button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;font-size:16px;width:100%;cursor:pointer;margin-top:8px}button.sec{background:#222;color:#fff;border:1px solid #444}.qr-box{background:#fff;color:#000;border-radius:12px;padding:14px;margin:10px 0;text-align:center}.linkbox{background:#f2f2f2;color:#000;border-radius:8px;padding:8px;word-break:break-all;font-size:12px;margin:8px 0}
-#hojaPDF{display:none;background:#fff;color:#000;padding:20px;max-width:620px;width:100%;border-radius:8px;text-align:center}#hojaPDF h1{font-size:30px}.bloque-cortar{border:3px solid #000;border-radius:16px;padding:18px;margin:10px 0;background:#000;color:#fff}.bloque-cortar h2{font-size:32px;line-height:1.1}.bloque-cortar h2 span{color:#00f5d4}.bloque-cortar .sub{font-size:16px;font-weight:800;margin:10px 0 4px}.bloque-cortar .qr{background:#fff;display:inline-block;padding:12px;border-radius:12px;margin:10px 0}.codigo{display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:6px 14px;border-radius:20px;font-weight:900}.corte{border-top:2px dashed #999;margin:18px 0 10px;padding-top:6px;font-size:12px;color:#888}.sticker-publi{border:2px dashed #000;border-radius:12px;padding:12px;margin:14px auto;max-width:300px}.bloque-info{border:1px solid #ddd;border-radius:12px;padding:14px;margin:10px 0;text-align:left;color:#333;font-size:14px;line-height:1.6}
-.box-stock{background:#0a2e29;border:1px solid #00f5d4;border-radius:12px;padding:14px;margin:12px 0;text-align:left}.box-stock b{color:#fff}.lista-stock{max-height:300px;overflow:auto;background:#111;border-radius:8px;padding:8px;margin-top:8px;font-size:12px;color:#fff;text-align:left}.lista-stock div{padding:4px 0;border-bottom:1px solid #222}
-@media print{body{background:#fff;display:block}body *{visibility:hidden}#hojaPDF,#hojaPDF *{visibility:visible}#hojaPDF{display:block!important;position:absolute;top:0;left:0;max-width:100%}.no-print{display:none!important}}
-</style></head><body>
-<div class="card" id="vistaCrear">
-<div style="font-size:48px">🔔</div><h1><b>ME SUENA</b> - Crear</h1><p>SOLO VOS. Acá creás timbres y generás el PDF para el cliente.</p>
-
-<!-- ===== STOCK 500 + CHAPAS ===== -->
-<div class="box-stock"><b>📦 STOCK 500 TIMBRES</b><p style="font-size:12px">1. Apretá CREAR STOCK una sola vez. Te crea timbre-001 a timbre-500 como LIBRES.<br>2. Apretá GENERAR 500 CHAPAS y mandá a imprimir todo junto.<br>3. Cada comprador se activa solo en activar.html.</p>
-<button onclick="crearStock500()" style="background:#ffcc00">📦 CREAR STOCK 500 (una sola vez)</button>
-<button onclick="generarPlacas500()" style="background:#000;color:#00f5d4;border:2px solid #00f5d4">🖨️ GENERAR 500 CHAPAS PARA IMPRIMIR</button>
-<p style="font-size:12px">Te abre una ventana con las 500 chapas, cada una con su QR distinto. Imprimís todo junto.</p>
-<button class="sec" onclick="verStock()">👀 VER STOCK - Libres / Ocupados</button>
-<p id="estadoStock" style="font-size:12px;color:#00f5d4"></p><div id="listaStock" class="lista-stock" style="display:none"></div>
-<p style="font-size:12px">Link para el comprador: <b id="linkActivar" style="color:#fff"></b></p></div>
-
-<select id="crearTipo"><option value="Barrio">🏘️ Barrio</option><option value="Edificio">🏢 Edificio</option><option value="Pasillo">🏠 Pasillo</option><option value="Casa">🏡 Casa sola</option></select>
-<input id="crearZonaNombre" placeholder="Nombre zona: Ej: AMEBS"><input id="crearZonaId" placeholder="ID zona: Ej: amebs">
-<textarea id="crearUnidades" placeholder="Una unidad por renglón. Ej:&#10;Mz 5 Casa 29&#10;Mz 5 Casa 30"></textarea>
-<button onclick="crearZona()">GENERAR ZONA →</button>
-<div id="crearResultado" style="display:none;text-align:left"><div class="qr-box"><b>🔔 QR ENTRADA</b><div id="qrZona"></div><div class="linkbox" id="linkZona"></div></div><div id="listaUnidadesCrear"></div><button style="background:#ffcc00" onclick="generarPDFZona()">📄 PDF CARTEL ENTRADA</button></div>
-<hr style="border:0;border-top:1px solid #333;margin:16px 0"><p style="color:#fff;font-weight:800">O casa sola rápida</p>
-<input id="crearDueno" placeholder="Nombre dueño: Ej: Guada"><input id="crearCasa" placeholder="Casa: Ej: casa-guada-123">
-<button class="sec" onclick="crearTimbreSimple()">GENERAR TIMBRE CASA SOLA →</button>
-<div id="crearResultadoSimple" style="display:none;text-align:left"><div class="qr-box"><b>🔔 QR PUERTA - timbre.html</b><div id="qrVisitante"></div><div class="linkbox" id="linkVisitante"></div></div><div class="qr-box"><b>🏠 QR DUEÑO - panel.html</b><div id="qrPanel"></div><div class="linkbox" id="linkPanel"></div></div><button style="background:#ffcc00" onclick="generarPDF()">📄 GENERAR PDF PARA EL CLIENTE</button></div>
-<p style="margin-top:14px">¿Ya tenés zona? <input id="buscarZonaId" placeholder="ID zona: Ej: amebs"><button class="sec" onclick="cargarZonaExistente()">🔍 BUSCAR ZONA</button><div id="listaZonaExistente"></div></p>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:12px}.card{width:100%;max-width:460px;text-align:center;background:#151515;padding:20px;border-radius:16px;border:1px solid #222}h1{font-size:24px}h1 b{color:#00f5d4}p{color:#aaa;font-size:14px;margin:10px 0;line-height:1.4}input{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;width:100%;margin:6px 0;text-align:center;font-size:16px}button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;font-size:16px;width:100%;cursor:pointer;margin-top:8px}button.sec{background:#222;color:#fff;border:1px solid #444}button.tg{background:#229ED9;color:#fff}.qr-box{background:#fff;color:#000;border-radius:12px;padding:14px;margin:10px 0;text-align:center}.linkbox{background:#f2f2f2;color:#000;border-radius:8px;padding:8px;word-break:break-all;font-size:12px;margin:8px 0}.paso{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin:8px 0;text-align:left}.paso b{color:#fff}.ok{background:#0a2e29;border:1px solid #00f5d4;border-radius:12px;padding:12px;margin:10px 0}</style></head><body>
+<div class="card" id="vistaActivar">
+<div style="font-size:48px">🔔</div><h1><b>ME SUENA</b> - Activar mi timbre</h1><p>Compraste la chapa? Activála acá en 1 minuto. Sin llamar a nadie.</p>
+<div class="paso"><b>Paso 1 - Tu código</b><p>Está en tu chapa, abajo del QR. Ej: timbre-237</p><input id="codigo" placeholder="timbre-237"></div>
+<div class="paso"><b>Paso 2 - Tu nombre</b><input id="nombre" placeholder="Ej: Guada"></div>
+<div class="paso"><b>Paso 3 - Telegram, 10 segundos</b><p>1. Abrí Telegram<br>2. Buscá <b>@sebijimbot</b><br>3. Mandale <b>Hola</b><br>4. Volvé acá y apretá el botón</p><button class="tg" onclick="buscarTelegram()">✈️ YA LE MANDÉ HOLA AL BOT →</button><p id="estadoTg" style="font-size:12px;color:#00f5d4"></p></div>
+<button onclick="activar()">✅ ACTIVAR MI TIMBRE →</button>
+<p id="estado" style="color:#00f5d4;margin-top:10px"></p>
+<div id="resultado" style="display:none"><div class="ok"><b>✅ LISTO! Este timbre ya es tuyo</b><p id="textoResultado" style="color:#fff"></p></div><div class="qr-box"><b>🔔 TU QR PARA LA PUERTA</b><div id="qrPuerta"></div><div class="linkbox" id="linkPuerta"></div></div><div class="qr-box" style="background:#e8fff8"><b>🏠 TU PANEL DE DUEÑO</b><div id="qrPanel"></div><div class="linkbox" id="linkPanel"></div></div><button onclick="copiarPanel()">📋 COPIAR LINK DE MI PANEL</button><p style="font-size:12px">Guardá tu Panel. Cuando te toquen, te suena en Telegram aunque esté bloqueado.</p></div>
 </div>
-<div id="hojaPDF"><h1>🔔 <b>ME SUENA</b></h1><p style="font-size:20px;font-weight:800" id="pdfTitulo">ME SUENA</p><p>¡Gracias por tu compra! Cortá y pegá donde va.</p><div class="corte">✂️ CORTAR POR ACÁ ✂️</div><div class="bloque-cortar"><h2>TIMBRE<br><span>ME SUENA</span></h2><div class="sub">ESCANEÁ Y TOCÁ</div><p style="color:#aaa;font-size:13px">No hace falta golpear ni gritar</p><div class="qr" id="pdfQR"></div><div><span class="codigo" id="pdfCodigo">timbre-237</span></div><p style="color:#aaa;font-size:12px">Si no anda el QR, entrá a:<br><span id="pdfLinkVisitante"></span></p></div><div class="corte">✂️ RECORTABLE PUBLICIDAD ✂️</div><div class="sticker-publi"><b>🔔 ¿TE GUSTÓ ESTE TIMBRE?</b><br>Escaneá y pedí <b>ME SUENA</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=https%3A%2F%2Fwa.me%2F5492215983871%3Ftext%3DHola!%20Vi%20el%20timbre%20ME%20SUENA%20y%20quiero%20uno" style="width:130px;height:130px"><div style="font-size:11px;color:#666">Instalación en 15 min - La Plata<br>WhatsApp 221 598-3871</div></div><div class="bloque-info"><b>Para activar tu timbre - 1 minuto, sin llamar a nadie</b><ol><li>Entrá a <b>activar.html</b> - te lo pasamos con la compra</li><li>Poné tu código: <b id="pdfCodigo2">timbre-237</b> y tu nombre</li><li>En Telegram buscá <b>@sebijimbot</b> y mandale <b>Hola + tu código</b> - Ej: Hola timbre-237</li><li>Apretá ACTIVAR. Listo! Ya es tuyo y te suena aunque esté bloqueado. Si otro quiere activar el mismo código, le dice que ya tiene dueño.</li></ol><p style="font-size:12px;color:#888">Tema ntfy de respaldo: <b id="pdfTema"></b></p></div><div class="no-print"><button onclick="window.print()" style="width:auto;padding:12px 24px">🖨️ IMPRIMIR / PDF</button> <button onclick="cerrarPDF()" class="sec" style="width:auto;padding:12px 24px">Volver</button></div></div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4",authDomain:"family-game-show.firebaseapp.com",projectId:"family-game-show",storageBucket:"family-game-show.appspot.com",messagingSenderId:"1093862512261",appId:"1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3"};
 firebase.initializeApp(firebaseConfig); const db=firebase.firestore();
-let ultimoDueno='',ultimoCasa='',ultimoLinkV='',ultimoLinkP='';
-function base(){return location.origin+location.pathname.replace('crear_timbre.html','');}
-document.getElementById('linkActivar').textContent=base()+'activar.html';
-// ===== STOCK 500 =====
-async function crearStock500(){
-  if(!confirm('¿Crear los 500 timbres timbre-001 a timbre-500 como LIBRES? Hacelo UNA sola vez.')) return;
-  document.getElementById('estadoStock').textContent='Creando... esperá 30 seg, no cierres...';
-  for(let i=1;i<=500;i++){
-    const codigo='timbre-'+String(i).padStart(3,'0');
-    const doc=await db.collection('mesuena_stock').doc(codigo).get();
-    if(!doc.exists) await db.collection('mesuena_stock').doc(codigo).set({codigo,estado:'libre',dueno:'',tgChatId:'',activado:0});
-  }
-  document.getElementById('estadoStock').textContent='✅ Listo! 500 creados.';
-  alert('Listo! 500 timbres creados como LIBRES.');
-  verStock();
+const BOT_TOKEN = "9241721843:AAG2gdV8CFwMTbUfMu3W_oL5aIC5TBQlnGo";
+const BOT_USERNAME = "sebijimbot";
+let miChatId = null, miNombreTg = "";
+function base(){return location.origin+location.pathname.replace('activar.html','');}
+async function buscarTelegram(){
+  const el=document.getElementById('estadoTg'); el.textContent='Buscando tu Hola en Telegram...';
+  try{
+    const r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/getUpdates');
+    const j=await r.json();
+    if(!j.result || !j.result.length){el.textContent='No veo ningún Hola todavía. Mandale Hola a @sebijimbot y apretá de nuevo.';return;}
+    const ultimo=j.result[j.result.length-1];
+    const chat=ultimo.message?ultimo.message.chat:ultimo.my_chat_member?ultimo.my_chat_member.chat:null;
+    if(!chat){el.textContent='No te encontré. Mandale Hola de nuevo y probá.';return;}
+    miChatId=chat.id; miNombreTg=(chat.first_name||'')+' '+(chat.last_name||'');
+    el.textContent='✅ Te encontré! Sos '+miNombreTg.trim()+' - Chat ID: '+miChatId+'. Ahora apretá ACTIVAR.';
+  }catch(e){el.textContent='Error: '+e.message;}
 }
-async function verStock(){
-  const snap=await db.collection('mesuena_stock').orderBy('codigo').get();
-  let libres=0,ocupados=0,html='';
-  snap.forEach(d=>{const x=d.data(); if(x.estado==='ocupado'){ocupados++; html+='<div>🔴 '+x.codigo+' - OCUPADO - '+x.dueno+' - Chat: '+(x.tgChatId||'')+'</div>';} else {libres++; html+='<div>🟢 '+x.codigo+' - LIBRE</div>';}});
-  if(!snap.size){document.getElementById('estadoStock').textContent='Todavía no creaste el stock. Apretá CREAR STOCK 500.';return;}
-  document.getElementById('estadoStock').textContent='Libres: '+libres+' | Ocupados: '+ocupados+' | Total: '+snap.size;
-  const lista=document.getElementById('listaStock'); lista.style.display='block'; lista.innerHTML=html;
+async function activar(){
+  const codigo=document.getElementById('codigo').value.trim().toLowerCase();
+  const nombre=document.getElementById('nombre').value.trim();
+  const estado=document.getElementById('estado');
+  if(!codigo||!nombre){alert('Poné código y nombre');return;}
+  if(!miChatId){alert('Primero mandale Hola a @sebijimbot y apretá YA LE MANDÉ HOLA');return;}
+  estado.textContent='Revisando si '+codigo+' está libre...';
+  const doc=await db.collection('mesuena_stock').doc(codigo).get();
+  if(!doc.exists){estado.textContent='Ese código no existe. Fijate que sea timbre-237, con guión.';alert('Ese código no existe');return;}
+  const d=doc.data();
+  if(d.estado==='ocupado'){estado.textContent='❌ Ese timbre ya tiene dueño: '+d.dueno+'. No se puede usar.';alert('Ese timbre ya tiene dueño: '+d.dueno);return;}
+  await db.collection('mesuena_stock').doc(codigo).set({codigo,estado:'ocupado',dueno:nombre,tgChatId:miChatId,tgNombre:miNombreTg,activado:Date.now()},{merge:true});
+  await db.collection('timbre_config').doc(codigo).set({timbreActivo:true,nombre, tgToken:BOT_TOKEN, tgChatId:miChatId, actualizado:Date.now()},{merge:true});
+  const linkV=base()+'timbre.html?casa='+encodeURIComponent(codigo)+'&dueno='+encodeURIComponent(nombre);
+  const linkP=base()+'panel.html?panel='+encodeURIComponent(codigo)+'&dueno='+encodeURIComponent(nombre);
+  document.getElementById('textoResultado').textContent='Timbre '+codigo+' a nombre de '+nombre+'. Ya te suena en Telegram.';
+  document.getElementById('linkPuerta').textContent=linkV;
+  document.getElementById('linkPanel').textContent=linkP;
+  document.getElementById('qrPuerta').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(linkV)+'">';
+  document.getElementById('qrPanel').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(linkP)+'">';
+  document.getElementById('resultado').style.display='block';
+  window._linkPanel=linkP;
+  estado.textContent='✅ Activado!';
+  fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:miChatId,text:'🔔 ¡Listo '+nombre+'! Tu timbre '+codigo+' ya es tuyo. Cuando te toquen te aviso acá.'})}).catch(()=>{});
 }
-setTimeout(verStock,1000);
-// ===== 500 CHAPAS PARA IMPRIMIR =====
-function generarPlacas500(){
-  const baseURL=base();
-  let html='<div style="background:#fff;color:#000;padding:10px;font-family:system-ui">';
-  html+='<h2 style="text-align:center">ME SUENA - 500 CHAPAS - IMPRIMIR</h2>';
-  html+='<p style="text-align:center;font-size:12px">Cortá por la línea. Cada chapa tiene su código único. No mezclar.</p>';
-  for(let i=1;i<=500;i++){
-    const codigo='timbre-'+String(i).padStart(3,'0');
-    const link=baseURL+'timbre.html?casa='+encodeURIComponent(codigo)+'&dueno=ME%20SUENA';
-    const qr='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(link);
-    const qrVenta='https://api.qrserver.com/v1/create-qr-code/?size=80x80&data='+encodeURIComponent('https://wa.me/5492215983871?text=Hola! Vi ME SUENA y quiero uno');
-    html+='<div style="border:3px solid #000;border-radius:16px;padding:12px;margin:10px auto;max-width:320px;text-align:center;background:#000;color:#fff;page-break-inside:avoid">'
-      +'<div style="font-size:26px;font-weight:900;line-height:1">TIMBRE<br><span style="color:#00f5d4">ME SUENA</span></div>'
-      +'<div style="font-size:12px;font-weight:800;margin:6px 0">ESCANEÁ Y TOCÁ</div>'
-      +'<div style="background:#fff;display:inline-block;padding:8px;border-radius:10px"><img src="'+qr+'" style="width:180px;height:180px"></div>'
-      +'<div><span style="display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:4px 12px;border-radius:20px;font-weight:900;font-size:13px;margin:6px 0">'+codigo+'</span></div>'
-      +'<div style="font-size:10px;color:#aaa">APOYÁ EL CELU O ESCANEÁ</div>'
-      +'<div style="border-top:1px dashed #444;margin:8px 0;padding-top:6px;font-size:10px">¿QUERÉS TU TIMBRE? <img src="'+qrVenta+'" style="width:40px;height:40px;vertical-align:middle"> Escaneá y pedilo - AHI VOY</div>'
-      +'</div>';
-  }
-  html+='</div>';
-  const w=window.open('','_blank');
-  w.document.write('<html><head><title>500 CHAPAS ME SUENA</title></head><body>'+html+'</body></html>');
-  w.document.close();
-  setTimeout(()=>{ w.print(); }, 1500);
-}
-async function crearZona(){const tipo=document.getElementById('crearTipo').value;const nombre=document.getElementById('crearZonaNombre').value.trim()||'Mi Zona';const zonaId=(document.getElementById('crearZonaId').value.trim().toLowerCase().replace(/\s+/g,'-')||'zona-'+Math.floor(Math.random()*9000));const lineas=document.getElementById('crearUnidades').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lineas.length){alert('Poné al menos una unidad');return;}const unidades=lineas.map(u=>{const casa=(zonaId+'-'+u.toLowerCase().replace(/[^a-z0-9]+/g,'-')).replace(/-+/g,'-');return{nombre:u,casaId:casa,activo:false,dueno:''};});await db.collection('mesuena_zonas').doc(zonaId).set({nombre,tipo,zonaId,unidades,creado:Date.now()});const linkZona=base()+'timbre.html?zona='+encodeURIComponent(zonaId);ultimoLinkV=linkZona;ultimoDueno=nombre;ultimoCasa=zonaId;document.getElementById('linkZona').textContent=linkZona;document.getElementById('qrZona').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(linkZona)+'">';document.getElementById('crearResultado').style.display='block';renderListaUnidades(zonaId,{nombre,tipo,zonaId,unidades},'listaUnidadesCrear');}
-async function cargarZonaExistente(){const zonaId=document.getElementById('buscarZonaId').value.trim().toLowerCase().replace(/\s+/g,'-');if(!zonaId){alert('Poné el ID');return;}const doc=await db.collection('mesuena_zonas').doc(zonaId).get();if(!doc.exists){alert('No encontré esa zona');return;}renderListaUnidades(zonaId,doc.data(),'listaZonaExistente');}
-function renderListaUnidades(zonaId,data,cont){let html='<p style="color:#fff;font-weight:800;margin-top:10px">Unidades de '+data.nombre+'</p>';data.unidades.forEach((u,idx)=>{const linkPanel=base()+'panel.html?panel='+encodeURIComponent(u.casaId)+'&dueno='+encodeURIComponent(u.nombre);html+='<div style="background:#111;border:1px solid #333;border-radius:10px;padding:10px;margin:6px 0;font-size:13px"><b>'+u.nombre+'</b> - '+(u.activo?'✅ ACTIVO':'🔒 BLOQUEADO')+'<br><button class="sec" onclick="activarUnidad(\''+zonaId+'\','+idx+',\''+cont+'\')">✅ ACTIVAR</button><div id="qr-auto-'+cont+'-'+idx+'" style="display:none;background:#fff;color:#000;border-radius:10px;padding:12px;margin-top:8px;text-align:center"></div></div>';});document.getElementById(cont).innerHTML=html;}
-async function activarUnidad(zonaId,idx,cont){const doc=await db.collection('mesuena_zonas').doc(zonaId).get();const data=doc.data();data.unidades[idx].activo=true;await db.collection('mesuena_zonas').doc(zonaId).update({unidades:data.unidades});renderListaUnidades(zonaId,data,cont);const u=data.unidades[idx];const linkPanel=base()+'panel.html?panel='+encodeURIComponent(u.casaId)+'&dueno='+encodeURIComponent(u.nombre);setTimeout(()=>{const div=document.getElementById('qr-auto-'+cont+'-'+idx);div.style.display='block';div.innerHTML='<b>🧲 QR HELADERA - '+u.nombre+'</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(linkPanel)+'"><div style="word-break:break-all;font-size:11px;background:#f2f2f2;padding:8px;border-radius:8px">'+linkPanel+'</div><p style="font-size:12px">Mandale este link por WhatsApp. Abre SU panel.</p>';},100);}
-function crearTimbreSimple(){const dueno=document.getElementById('crearDueno').value.trim()||'Cliente';const casa=document.getElementById('crearCasa').value.trim().toLowerCase().replace(/\s+/g,'-')||'casa-'+Math.floor(Math.random()*9000);const linkV=base()+'timbre.html?casa='+encodeURIComponent(casa)+'&dueno='+encodeURIComponent(dueno);const linkP=base()+'panel.html?panel='+encodeURIComponent(casa)+'&dueno='+encodeURIComponent(dueno);ultimoDueno=dueno;ultimoCasa=casa;ultimoLinkV=linkV;ultimoLinkP=linkP;document.getElementById('linkVisitante').textContent=linkV;document.getElementById('linkPanel').textContent=linkP;document.getElementById('qrVisitante').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(linkV)+'">';document.getElementById('qrPanel').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(linkP)+'">';document.getElementById('crearResultadoSimple').style.display='block';}
-function generarPDF(){if(!ultimoDueno){alert('Primero GENERAR');return;}document.getElementById('pdfTitulo').textContent='ME SUENA - '+ultimoDueno;document.getElementById('pdfCodigo').textContent=ultimoCasa;document.getElementById('pdfCodigo2').textContent=ultimoCasa;document.getElementById('pdfLinkVisitante').textContent=ultimoLinkV;document.getElementById('pdfTema').textContent=ultimoCasa;document.getElementById('pdfQR').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data='+encodeURIComponent(ultimoLinkV)+'">';document.getElementById('vistaCrear').style.display='none';document.getElementById('hojaPDF').style.display='block';window.scrollTo(0,0);}
-function generarPDFZona(){if(!ultimoDueno){alert('Primero GENERAR ZONA');return;}document.getElementById('pdfTitulo').textContent='ME SUENA - '+ultimoDueno;document.getElementById('pdfCodigo').textContent=ultimoCasa+' - ENTRADA';document.getElementById('pdfCodigo2').textContent=ultimoCasa;document.getElementById('pdfLinkVisitante').textContent=ultimoLinkV;document.getElementById('pdfTema').textContent=ultimoCasa;document.getElementById('pdfQR').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data='+encodeURIComponent(ultimoLinkV)+'">';document.getElementById('vistaCrear').style.display='none';document.getElementById('hojaPDF').style.display='block';window.scrollTo(0,0);}
-function cerrarPDF(){document.getElementById('hojaPDF').style.display='none';document.getElementById('vistaCrear').style.display='block';}
+function copiarPanel(){if(window._linkPanel)navigator.clipboard.writeText(window._linkPanel).then(()=>alert('Copiado! Guardalo.'));}
 </script></body></html>
