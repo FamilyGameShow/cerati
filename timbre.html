@@ -7,7 +7,7 @@
 <div style="font-size:52px">🔔</div>
 <h1 id="tituloTimbre">ME SUENA</h1>
 <div class="sub">TIMBRE DIGITAL</div>
-<div><span class="codigo" id="codigoTimbre">timbre-002</span></div>
+<div><span class="codigo" id="codigoTimbre">---</span></div>
 <p class="desc" id="descTimbre">Escaneaste el timbre. Apretá el botón para avisarle al dueño.</p>
 
 <div id="cajaNoActivado" class="warn" style="display:none">⚠️ Este timbre todavía no está activado.<br>Si lo compraste, activalo en <b>activar.html</b> con tu código.<br>Igual podés probar tocar, pero puede que no le llegue a nadie.</div>
@@ -25,20 +25,20 @@
 const firebaseConfig={apiKey:"AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4",authDomain:"family-game-show.firebaseapp.com",projectId:"family-game-show",storageBucket:"family-game-show.appspot.com",messagingSenderId:"1093862512261",appId:"1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3"};
 firebase.initializeApp(firebaseConfig); const db=firebase.firestore();
 
-const params=new URLSearchParams(location.search);
-const casaId=(params.get('casa')||params.get('panel')||'timbre-001').trim();
-const zonaId=params.get('zona')||'';
-const duenoParam=params.get('dueno')||'';
+// ARREGLO: LEE SIEMPRE DE LA URL, NUNCA DE MEMORIA / CACHÉ / VALOR FIJO
+const params = new URLSearchParams(location.search);
+const casaId = (params.get('casa') || params.get('panel') || '').trim() || 'timbre-001';
+const zonaId = params.get('zona') || '';
+const duenoParam = params.get('dueno') || '';
 
-document.getElementById('codigoTimbre').textContent=casaId;
-document.getElementById('linkActual').textContent=location.href;
+// Esto se pone APENAS carga, antes de buscar en Firebase, así nunca queda el 002 viejo
+document.getElementById('codigoTimbre').textContent = casaId;
+document.getElementById('linkActual').textContent = location.href;
+document.getElementById('tituloTimbre').textContent = 'ME SUENA - ' + casaId;
 
-// ARREGLO: no hay nombre por defecto. Si no viene dueño, queda vacío y abajo busca el real en Firebase
 const nombreCasa = duenoParam ? decodeURIComponent(duenoParam) : '';
 if(nombreCasa && nombreCasa!=='ME SUENA'){
   document.getElementById('tituloTimbre').textContent='ME SUENA - '+nombreCasa;
-} else {
-  document.getElementById('tituloTimbre').textContent='ME SUENA';
 }
 
 // Busca el dueño real en Firebase, no en el link
@@ -67,10 +67,52 @@ async function cargarNombreDueno(){
         return;
       }
     }
-    // 4. Todavía no tiene dueño - genérico, NUNCA Seba
+    // 4. Todavía no tiene dueño - genérico con EL NÚMERO DE LA URL, NUNCA 002 fijo
     if(casaId.indexOf('timbre-')===0){
       const numero=casaId.replace('timbre-','');
       document.getElementById('tituloTimbre').textContent='ME SUENA - TIMBRE N° '+numero;
       document.getElementById('descTimbre').textContent='Timbre N° '+numero+'. Todavía no está activado. Si lo compraste, activalo con tu código.';
       document.getElementById('cajaNoActivado').style.display='block';
-    } else
+    } else {
+      document.getElementById('tituloTimbre').textContent='ME SUENA - '+casaId;
+    }
+  }catch(e){
+    // Si falla Firebase, queda lo de la URL, que ya está puesto arriba
+    document.getElementById('tituloTimbre').textContent='ME SUENA - '+casaId;
+  }
+}
+cargarNombreDueno();
+
+async function tocarTimbre(esDelivery){
+  const btn=document.getElementById('btnTocar');
+  btn.disabled=true; btn.textContent='⏳ ENVIANDO...';
+  const nombre=document.getElementById('nombreVisitante').value.trim()||'Alguien';
+  const mensaje=document.getElementById('mensajeVisitante').value.trim();
+  const texto = esDelivery ? '📦 DELIVERY: '+nombre+' dejó un paquete. ' : '🔔 '+nombre+' está tocando el timbre. ';
+  try{
+    await db.collection('mesuena_llamados').add({
+      casaId: casaId,
+      zonaId: zonaId || '',
+      nombre: nombre,
+      mensaje: mensaje,
+      esDelivery: !!esDelivery,
+      texto: texto + mensaje,
+      fecha: Date.now(),
+      visto: false
+    });
+    try{ await fetch('https://ntfy.sh/'+encodeURIComponent(casaId), {method:'POST', body: texto + mensaje}); }catch(e){}
+    try{
+      const docStock = await db.collection('mesuena_stock').doc(casaId).get();
+      if(docStock.exists && docStock.data().tgChatId){
+        await db.collection('mesuena_llamados').add({casaId:casaId, tgChatId: docStock.data().tgChatId, nombre:nombre, mensaje:mensaje, texto:texto+mensaje, fecha:Date.now(), paraTelegram:true, visto:false});
+      }
+    }catch(e){}
+    document.getElementById('mensajeOk').style.display='block';
+    document.getElementById('textoOk').textContent = esDelivery ? 'Ya le avisamos que dejaste el paquete.' : 'Ya le avisamos al dueño. Esperá que te atienda.';
+    document.getElementById('mensajeOk').scrollIntoView({behavior:'smooth'});
+  }catch(e){
+    alert('No se pudo enviar. Revisá tu internet e intentá de nuevo.');
+  }
+  setTimeout(()=>{ btn.disabled=false; btn.textContent='🔔 TOCAR TIMBRE'; }, 3000);
+}
+</script></body></html>
