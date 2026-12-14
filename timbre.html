@@ -50,10 +50,29 @@ function conseguirUbi(){ return new Promise(res=>{ if(!navigator.geolocation) re
 async function mandarTelegramDirecto(nombre, mensaje, aliasTransfer){
   if(!tgChatId || BOT_TOKEN==='PEGÁ_ACÁ_TU_TOKEN'){ debug('Telegram no enviado: falta token o chatId'); return; }
   try{
-    const texto='🔔 ME SUENA - '+casaId+'\n👤 '+nombre+' tocó el timbre\n💬 '+(mensaje||'')+(aliasTransfer?'\n💸 Alias: '+aliasTransfer:'');
-    const res=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({chat_id:tgChatId, text:texto})});
-    const j=await res.json();
-    debug(j.ok ? '✅ Telegram enviado directo a '+tgChatId : '❌ Telegram error: '+(j.description||''));
+    const base = location.origin + location.pathname.substring(0, location.pathname.lastIndexOf('/')+1);
+    const linkPanel = base + 'panel.html?panel=' + encodeURIComponent(casaId);
+    const texto = '🔔 ME SUENA - ' + casaId + '\n\n'
+      + '👤 ' + nombre + ' tocó el timbre\n'
+      + '💬 ' + (mensaje || 'Sin mensaje') + '\n'
+      + (aliasTransfer ? '💸 Alias para transferir: ' + aliasTransfer + '\n' : '')
+      + '\nTocá abajo para verlo en vivo.';
+    const res = await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        chat_id: tgChatId,
+        text: texto,
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '👀 VER EN VIVO - Abrir panel', url: linkPanel }],
+            [{ text: '🏃 AHÍ VOY', callback_data: 'ahi_voy' }, { text: '📦 DEJALO EN LA PUERTA', callback_data: 'dejar_puerta' }]
+          ]
+        }
+      })
+    });
+    const j = await res.json();
+    debug(j.ok ? '✅ Telegram enviado con link al panel' : '❌ Telegram error: '+(j.description||''));
   }catch(e){ debug('❌ Telegram error: '+e.message); }
 }
 async function tocarTimbre(esDelivery){
@@ -65,9 +84,7 @@ async function tocarTimbre(esDelivery){
   const foto=sacarFoto();
   debug('Enviando toque + foto: '+(foto?'SI':'NO')+' + Telegram...');
   document.getElementById('mensajeOk').style.display='block';
-  // Guarda con foto para que el panel la muestre aunque falle el video en vivo
   await db.collection('mesuena_llamados').add({casaId, nombre, mensaje, esDelivery:!!esDelivery, aliasTransfer:aliasTransfer||'', ubi:ubi||null, foto:foto||'', fecha:Date.now(), visto:false});
-  // Telegram directo, sin bot intermediario
   mandarTelegramDirecto(nombre, mensaje, aliasTransfer);
   try{ await fetch('https://ntfy.sh/'+encodeURIComponent(casaId),{method:'POST',body:'🔔 '+nombre+' tocó '+casaId}); }catch(e){}
   try{ const v1=await db.collection('mesuena_video').doc(casaId).collection('visitante').get(); v1.forEach(d=>d.ref.delete()); const v2=await db.collection('mesuena_video').doc(casaId).collection('dueno').get(); v2.forEach(d=>d.ref.delete()); }catch(e){}
@@ -79,7 +96,7 @@ async function tocarTimbre(esDelivery){
     pc.ontrack=e=>{ const v=document.getElementById('videoDueno'); if(v){ v.srcObject=e.streams[0]; v.style.display='block'; } };
     const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
     await db.collection('mesuena_video').doc(casaId).set({offer:{type:offer.type, sdp:offer.sdp}, casaId, fecha:Date.now()});
-    debug('✅ Video en vivo ofrecido + foto enviada + Telegram intentado');
+    debug('✅ Video en vivo ofrecido + foto enviada + Telegram con link');
   }
   setTimeout(()=>{ btn.disabled=false; btn.textContent='🔔 TOCAR TIMBRE'; },3000);
 }
