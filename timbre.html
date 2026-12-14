@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA - Timbre</title>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:14px}.card{width:100%;max-width:440px;text-align:center;background:#111;padding:22px;border-radius:20px;border:1px solid #222}h1{font-size:26px;line-height:1.1}h1 b{color:#00f5d4}.sub{color:#FFD600;font-weight:900;letter-spacing:3px;font-size:12px;margin:6px 0}.codigo{display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:900}video{width:100%;border-radius:16px;background:#000;margin-top:12px;aspect-ratio:4/3;object-fit:cover}input,textarea{padding:13px;border-radius:12px;border:1px solid #333;background:#1a1a1a;color:#fff;width:100%;margin:5px 0;text-align:center;font-size:15px}textarea{text-align:left;height:60px}.big-btn{background:#00f5d4;color:#000;border:0;padding:18px;border-radius:50px;font-weight:900;font-size:19px;width:100%;cursor:pointer;margin-top:10px}.sec{background:#222;color:#fff;border:1px solid #444;padding:13px;border-radius:30px;width:100%;font-weight:800;cursor:pointer;margin-top:8px}.ok{background:#0a2e29;border:1px solid #00f5d4;border-radius:12px;padding:12px;margin:10px 0;display:none}.respuesta{background:#FFD600;color:#000;border-radius:12px;padding:14px;margin:10px 0;display:none;font-weight:900}.warn{background:#2e1a00;border:1px solid #ffcc00;border-radius:12px;padding:12px;margin:10px 0;font-size:13px;color:#ffcc00;display:none}</style></head><body>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:14px}.card{width:100%;max-width:440px;text-align:center;background:#111;padding:22px;border-radius:20px;border:1px solid #222}h1{font-size:26px;line-height:1.1}h1 b{color:#00f5d4}.sub{color:#FFD600;font-weight:900;letter-spacing:3px;font-size:12px;margin:6px 0}.codigo{display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:900}video{width:100%;border-radius:16px;background:#000;margin-top:12px;aspect-ratio:4/3;object-fit:cover}input,textarea{padding:13px;border-radius:12px;border:1px solid #333;background:#1a1a1a;color:#fff;width:100%;margin:5px 0;text-align:center;font-size:15px}textarea{text-align:left;height:60px}.big-btn{background:#00f5d4;color:#000;border:0;padding:18px;border-radius:50px;font-weight:900;font-size:19px;width:100%;cursor:pointer;margin-top:10px}.sec{background:#222;color:#fff;border:1px solid #444;padding:13px;border-radius:30px;width:100%;font-weight:800;cursor:pointer;margin-top:8px}.ok{background:#0a2e29;border:1px solid #00f5d4;border-radius:12px;padding:12px;margin:10px 0;display:none}.respuesta{background:#FFD600;color:#000;border-radius:12px;padding:14px;margin:10px 0;display:none;font-weight:900}.warn{background:#2e1a00;border:1px solid #ffcc00;border-radius:12px;padding:12px;margin:10px 0;font-size:13px;color:#ffcc00;display:none}.caja-alias{display:none;background:#1a1a1a;border:1px solid #FFD600;border-radius:12px;padding:12px;margin:6px 0}</style></head><body>
 <div class="card">
 <div style="font-size:48px">🔔</div><h1><b id="tituloTimbre">ME SUENA</b></h1><div class="sub">TIMBRE DIGITAL</div>
 <div><span class="codigo" id="codigoTimbre">---</span></div>
@@ -10,12 +10,17 @@
 <div id="cajaOff" class="warn">🔴 Este timbre está DESACTIVADO por el dueño. Igual podés dejar mensaje.</div>
 <video id="videoLocal" autoplay playsinline muted></video>
 <video id="videoDueno" autoplay playsinline style="display:none"></video>
-<p id="textoVideo" style="font-size:12px;color:#888">Tu cámara se prende sola para que el dueño te vea.</p>
+<p style="font-size:12px;color:#888">Tu cámara se prende sola para que el dueño te vea.</p>
 <div id="respuestaDueno" class="respuesta"></div>
 <input id="nombreVisitante" placeholder="Tu nombre: Ej: Delivery">
 <textarea id="mensajeVisitante" placeholder="Mensaje: Ej: Te dejé el paquete"></textarea>
+<div id="cajaAliasDelivery" class="caja-alias">
+<p style="font-size:13px;color:#FFD600;font-weight:900">💸 ¿Sos delivery? Poné tu alias</p>
+<p style="font-size:12px;color:#aaa">Así el dueño te transfiere cuando te atiende.</p>
+<input id="aliasDelivery" placeholder="Tu alias: Ej: juan.perez.mp">
+</div>
 <button class="big-btn" id="btnTocar" onclick="tocarTimbre()">🔔 TOCAR TIMBRE</button>
-<button class="sec" onclick="tocarTimbre(true)">📦 SOY DELIVERY</button>
+<button class="sec" onclick="soyDelivery()">📦 SOY DELIVERY</button>
 <button class="sec" onclick="location.reload()">🔄 Reconectar cámara</button>
 <div id="mensajeOk" class="ok">✅ Timbre enviado. El dueño te ve y te escucha.</div>
 </div>
@@ -26,6 +31,12 @@ const params=new URLSearchParams(location.search);
 const casaId=(params.get('casa')||params.get('panel')||'').trim()||'timbre-001';
 document.getElementById('codigoTimbre').textContent=casaId;
 let pc=null, localStream=null, config={nombre:'', activo:true};
+function soyDelivery(){
+  document.getElementById('cajaAliasDelivery').style.display='block';
+  document.getElementById('aliasDelivery').focus();
+  document.getElementById('nombreVisitante').value=document.getElementById('nombreVisitante').value||'Delivery';
+  tocarTimbre(true);
+}
 async function init(){
   try{
     const d1=await db.collection('mesuena_stock').doc(casaId).get();
@@ -35,37 +46,28 @@ async function init(){
     else if(config.nombre) document.getElementById('tituloTimbre').textContent='ME SUENA - '+config.nombre;
     else document.getElementById('tituloTimbre').textContent='ME SUENA - TIMBRE N° '+casaId.replace('timbre-','');
   }catch(e){}
-  // PRENDE CÁMARA + MIC SOLOS, sin botón
   try{
     localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:true});
     document.getElementById('videoLocal').srcObject=localStream;
     document.getElementById('descTimbre').textContent='Cámara y mic prendidos. El dueño te ve y te escucha cuando tocás.';
   }catch(e){ document.getElementById('descTimbre').textContent='No pude prender cámara (falta https o permiso). Igual podés tocar.'; }
-  // Escucha respuesta del dueño: Ahí voy, etc.
   db.collection('mesuena_respuestas').where('casaId','==',casaId).onSnapshot(s=>{
     s.docChanges().forEach(ch=>{ if(ch.type==='added'){ const d=ch.doc.data(); if(Date.now()-d.fecha<30000){ const div=document.getElementById('respuestaDueno'); div.style.display='block'; div.textContent='💬 DUEÑO: '+d.texto; } } });
   });
-  // Señal video - el dueño te ve en vivo
   db.collection('mesuena_video').doc(casaId).onSnapshot(async snap=>{
     if(!snap.exists) return; const d=snap.data();
     if(d.answer && pc && !pc.currentRemoteDescription){ try{ await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); }catch(e){} }
   });
 }
-// UBICACIÓN - la pide sola, sin mostrar nada raro, solo para saber si está en la puerta
-function conseguirUbi(){
-  return new Promise(res=>{
-    if(!navigator.geolocation) return res(null);
-    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude, lng:p.coords.longitude}), ()=>res(null), {timeout:5000});
-  });
-}
+function conseguirUbi(){ return new Promise(res=>{ if(!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude, lng:p.coords.longitude}), ()=>res(null), {timeout:5000}); }); }
 async function tocarTimbre(esDelivery){
   const btn=document.getElementById('btnTocar'); btn.disabled=true; btn.textContent='⏳ ENVIANDO...';
   const nombre=document.getElementById('nombreVisitante').value.trim()||'Alguien';
   const mensaje=document.getElementById('mensajeVisitante').value.trim();
-  // Manda ubicación sola para que el panel sepa si está en la puerta o no
+  const aliasTransfer=document.getElementById('aliasDelivery') ? document.getElementById('aliasDelivery').value.trim() : '';
   const ubi=await conseguirUbi();
   document.getElementById('mensajeOk').style.display='block';
-  await db.collection('mesuena_llamados').add({casaId, nombre, mensaje, esDelivery:!!esDelivery, ubi:ubi||null, texto:(esDelivery?'📦 DELIVERY: ':'🔔 ')+nombre+' tocó. '+mensaje, fecha:Date.now(), visto:false});
+  await db.collection('mesuena_llamados').add({casaId, nombre, mensaje, esDelivery:!!esDelivery, aliasTransfer:aliasTransfer||'', ubi:ubi||null, texto:(esDelivery?'📦 DELIVERY: ':'🔔 ')+nombre+' tocó. '+mensaje, fecha:Date.now(), visto:false});
   try{ await fetch('https://ntfy.sh/'+encodeURIComponent(casaId),{method:'POST',body:'🔔 '+nombre+' tocó '+casaId}); }catch(e){}
   if(localStream){
     pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
