@@ -17,6 +17,7 @@
 <div id="cajaAliasDelivery" class="caja-alias"><p style="color:#FFD600;font-weight:900">💸 ¿Sos delivery? Poné tu alias</p><input id="aliasDelivery" placeholder="Tu alias: Ej: juan.perez.mp"></div>
 <button class="big-btn" id="btnTocar" onclick="tocarTimbre()">🔔 TOCAR TIMBRE</button>
 <button class="sec" onclick="soyDelivery()">📦 SOY DELIVERY</button>
+<button class="sec" onclick="location.reload()">🔄 Reconectar cámara</button>
 <div id="mensajeOk" class="ok">✅ Timbre enviado.</div>
 </div>
 <script>
@@ -30,7 +31,6 @@ function soyDelivery(){ document.getElementById('cajaAliasDelivery').style.displ
 async function init(){
   try{ const d1=await db.collection('mesuena_stock').doc(casaId).get(); if(d1.exists && d1.data().dueno) document.getElementById('tituloTimbre').textContent='ME SUENA - '+d1.data().dueno; else document.getElementById('tituloTimbre').textContent='ME SUENA - TIMBRE N° '+casaId.replace('timbre-',''); const d2=await db.collection('timbre_config').doc(casaId).get(); if(d2.exists && d2.data().activo===false) document.getElementById('cajaOff').style.display='block'; }catch(e){}
   try{ localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:true}); document.getElementById('videoLocal').srcObject=localStream; document.getElementById('descTimbre').textContent='Cámara prendida. El dueño te ve.'; }catch(e){ document.getElementById('descTimbre').textContent='Sin cámara, igual podés tocar.'; }
-  // Respuestas + comprobante del dueño - le aparece al delivery
   db.collection('mesuena_respuestas').where('casaId','==',casaId).onSnapshot(s=>{
     s.docChanges().forEach(ch=>{ if(ch.type==='added'){ const d=ch.doc.data(); if(Date.now()-d.fecha<60000){ const div=document.getElementById('respuestaDueno'); div.style.display='block'; div.textContent='💬 DUEÑO: '+d.texto; if(d.foto){ document.getElementById('cajaComprobante').style.display='block'; document.getElementById('textoComprobante').textContent=d.texto; document.getElementById('imgComprobante').src=d.foto; } } } });
   });
@@ -38,7 +38,6 @@ async function init(){
     if(!snap.exists) return; const d=snap.data();
     if(d.answer && pc && !pc.currentRemoteDescription){ try{ await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); }catch(e){} }
   });
-  // Candidatos del dueño - por eso antes no se veía la cámara
   db.collection('mesuena_video').doc(casaId).collection('dueno').onSnapshot(s=>{ s.docChanges().forEach(async ch=>{ if(ch.type==='added' && pc){ try{ await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }catch(e){} } }); });
 }
 function conseguirUbi(){ return new Promise(res=>{ if(!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude, lng:p.coords.longitude}), ()=>res(null), {timeout:5000}); }); }
@@ -50,10 +49,19 @@ async function tocarTimbre(esDelivery){
   const ubi=await conseguirUbi();
   document.getElementById('mensajeOk').style.display='block';
   await db.collection('mesuena_llamados').add({casaId, nombre, mensaje, esDelivery:!!esDelivery, aliasTransfer:aliasTransfer||'', ubi:ubi||null, fecha:Date.now(), visto:false});
+  try{ await fetch('https://ntfy.sh/'+encodeURIComponent(casaId),{method:'POST',body:'🔔 '+nombre+' tocó '+casaId}); }catch(e){}
+  // ARREGLO VIDEO: borra la conexión vieja para que el panel no se quede con la anterior
+  try{
+    const viejos = await db.collection('mesuena_video').doc(casaId).collection('visitante').get();
+    viejos.forEach(doc=>doc.ref.delete());
+    const viejos2 = await db.collection('mesuena_video').doc(casaId).collection('dueno').get();
+    viejos2.forEach(doc=>doc.ref.delete());
+  }catch(e){}
   if(localStream){
+    if(pc){ try{ pc.close(); }catch(e){} }
     pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
     localStream.getTracks().forEach(t=>pc.addTrack(t, localStream));
-    pc.onicecandidate=e=>{ if(e.candidate) db.collection('mesuena_video').doc(casaId).collection('visitante').add(e.candidate.toJSON()); };
+    pc.onicecandidate=e=>{ if(e.candidate) db.collection('mesuena_video').doc(casaId).collection('visitante').add({...e.candidate.toJSON(), fecha:Date.now()}); };
     pc.ontrack=e=>{ const v=document.getElementById('videoDueno'); v.srcObject=e.streams[0]; v.style.display='block'; };
     const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
     await db.collection('mesuena_video').doc(casaId).set({offer:{type:offer.type, sdp:offer.sdp}, casaId, fecha:Date.now()});
