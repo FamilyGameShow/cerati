@@ -2,40 +2,34 @@
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA - Panel</title>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:14px}.card{width:100%;max-width:440px;text-align:center;background:#111;padding:22px;border-radius:20px;border:1px solid #222}h1{font-size:26px}h1 b{color:#00f5d4}.sub{color:#FFD600;font-weight:900;letter-spacing:3px;font-size:12px;margin:6px 0}input{padding:13px;border-radius:12px;border:1px solid #333;background:#1a1a1a;color:#fff;width:100%;margin:5px 0;text-align:center;font-size:15px}button{background:#00f5d4;color:#000;border:0;padding:15px;border-radius:30px;font-weight:900;width:100%;margin-top:8px;cursor:pointer;font-size:15px}button.sec{background:#222;color:#fff;border:1px solid #444}button.rojo{background:#ff4444;color:#fff}button.verde{background:#00c853;color:#fff}button.amarillo{background:#FFD600;color:#000}video{width:100%;border-radius:16px;background:#000;margin-top:12px;display:none;aspect-ratio:4/3;object-fit:cover}.aviso{background:#0a2e29;border:2px solid #00f5d4;border-radius:16px;padding:16px;margin:12px 0;display:none}.aviso h2{color:#00f5d4;font-size:20px}.chip{display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:900}.caja-alias{background:#FFD600;color:#000;border-radius:12px;padding:12px;margin:10px 0;display:none}.historial{display:none;text-align:left}.llamado{background:#1a1a1a;border-radius:10px;padding:10px;margin:6px 0;font-size:13px}.seccion{border-top:1px solid #222;margin-top:14px;padding-top:12px;text-align:left}.seccion b{font-size:13px;color:#fff}.seccion p{font-size:12px;color:#888;margin:4px 0}</style></head><body>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:14px}.card{width:100%;max-width:440px;text-align:center;background:#111;padding:22px;border-radius:20px;border:1px solid #222}h1{font-size:26px}h1 b{color:#00f5d4}.sub{color:#FFD600;font-weight:900;letter-spacing:3px;font-size:12px}input{padding:13px;border-radius:12px;border:1px solid #333;background:#1a1a1a;color:#fff;width:100%;margin:5px 0;text-align:center}button{background:#00f5d4;color:#000;border:0;padding:15px;border-radius:30px;font-weight:900;width:100%;margin-top:8px;cursor:pointer}button.sec{background:#222;color:#fff;border:1px solid #444}button.rojo{background:#ff4444;color:#fff}button.verde{background:#00c853;color:#fff}button.amarillo{background:#FFD600;color:#000}video{width:100%;border-radius:16px;background:#000;margin-top:12px;display:none;aspect-ratio:4/3;object-fit:cover}.aviso{background:#0a2e29;border:2px solid #00f5d4;border-radius:16px;padding:16px;margin:12px 0;display:none}.chip{display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:900}.caja-alias{background:#FFD600;color:#000;border-radius:12px;padding:12px;margin:10px 0;display:none}.historial{display:none;text-align:left}.llamado{background:#1a1a1a;border-radius:10px;padding:10px;margin:6px 0;font-size:13px}.mini{font-size:12px;color:#888}.oculto{display:none}</style></head><body>
 <div class="card">
 <div style="font-size:48px">🔔</div><h1><b>ME SUENA</b></h1><div class="sub">MI PANEL</div>
 <div><span class="chip" id="codigoPanel">---</span> <span class="chip" id="estadoChip" style="border-color:#00c853;color:#00c853">● ACTIVADO</span></div>
+<p id="estadoPanel" style="font-size:12px;color:#00f5d4;margin-top:6px">✅ Escuchando solo - dejá abierto</p>
 
-<div class="seccion"><b>✈️ Telegram</b><p>Para que te suene aunque esté bloqueado. Pegá el Chat ID que te da @sebijimbot</p>
-<input id="inpTelegram" placeholder="Chat ID de Telegram">
-<button class="sec" onclick="guardarTelegram()">💾 Guardar Telegram</button></div>
+<!-- Telegram y Puerta: se esconden cuando ya están guardados -->
+<div id="bloqueConfig">
+<div style="border-top:1px solid #222;margin-top:12px;padding-top:10px;text-align:left"><b style="font-size:13px">✈️ Telegram</b><p class="mini">Para que suene aunque esté bloqueado</p><input id="inpTelegram" placeholder="Chat ID de Telegram"><button class="sec" onclick="guardarTelegram()">💾 Guardar Telegram</button></div>
+<div style="text-align:left;margin-top:10px"><b style="font-size:13px">📍 Mi puerta</b><p class="mini">Parate en tu puerta y guardala</p><button class="sec" onclick="guardarPuerta()">📍 Guardar mi puerta - Estoy acá</button><p id="txtPuerta" class="mini"></p></div>
+</div>
+<p id="txtConfigLista" style="font-size:12px;color:#00c853;display:none">✅ Telegram y puerta guardados <button class="sec" style="width:auto;padding:6px 12px;font-size:12px" onclick="mostrarConfig()">Cambiar</button></p>
 
-<div class="seccion"><b>📍 Mi puerta</b><p>Parate en tu puerta y guardala. Después si tocan desde otro lado, te avisa que NO está en la puerta.</p>
-<button class="sec" onclick="guardarPuerta()">📍 GUARDAR UBICACIÓN DE MI PUERTA - Estoy acá</button>
-<p id="txtPuerta" style="font-size:12px;color:#00f5d4"></p></div>
-
-<div class="seccion"><b>🔔 Timbre</b></div>
-<button id="btnOnOff" class="verde" onclick="toggleTimbre()">✅ ACTIVADO - Apretá para DESACTIVAR</button>
-<button id="btnEscuchar" onclick="activarPanel()">👂 ACTIVAR PANEL PARA ESCUCHAR</button>
-<button class="sec" onclick="probarSonido()">🔊 Probar sonido</button>
+<button id="btnOnOff" class="verde" onclick="toggleTimbre()">✅ ACTIVADO - Desactivar</button>
 
 <video id="videoVisitante" autoplay playsinline></video>
-<p id="txtVideo" style="font-size:12px;color:#888;display:none">📹 Te está viendo en vivo</p>
+<p id="txtVideo" style="font-size:12px;color:#888;display:none">📹 En vivo</p>
 
 <div id="avisoToco" class="aviso">
 <h2>🔔 ¡TOCaron!</h2>
 <p id="textoToco" style="font-size:18px;font-weight:900">Alguien</p>
 <p id="mensajeToco" style="color:#ccc"></p>
 <p id="ubiToco" style="font-size:12px;color:#FFD600"></p>
-<div id="cajaAlias" class="caja-alias">
-<b>💸 ALIAS PARA TRANSFERIRLE</b><br>
-<span id="aliasDeliveryTexto" style="font-size:22px;font-weight:900">—</span><br>
-<button onclick="copiarAlias()" style="background:#000;color:#FFD600;margin-top:8px">📋 COPIAR ALIAS</button>
-<p style="font-size:12px;margin-top:6px">Copialo, transferile desde tu banco / Mercado Pago, y subí el comprobante acá.</p>
-<label style="display:block;background:#fff;color:#000;padding:12px;border-radius:10px;margin-top:8px;cursor:pointer">📤 SUBIR COMPROBANTE<input type="file" id="fileComprobante" accept="image/*" style="display:none" onchange="subirComprobante(event)"></label>
+<div id="cajaAlias" class="caja-alias"><b>💸 ALIAS PARA TRANSFERIRLE</b><br><span id="aliasDeliveryTexto" style="font-size:22px;font-weight:900">—</span><br>
+<button onclick="copiarAlias()" style="background:#000;color:#FFD600">📋 COPIAR ALIAS</button>
+<label style="display:block;background:#fff;color:#000;padding:12px;border-radius:10px;margin-top:8px;cursor:pointer">📤 SUBIR COMPROBANTE - Lo ve el delivery en su pantalla<input type="file" id="fileComprobante" accept="image/*" style="display:none" onchange="subirComprobante(event)"></label>
 <img id="imgComprobante" style="display:none;width:100%;border-radius:10px;margin-top:8px">
-<button onclick="compartirComprobante()" style="background:#000;color:#fff;margin-top:8px;display:none" id="btnCompartirComprobante">📲 COMPARTIR COMPROBANTE</button>
+<p style="font-size:12px">Al subirlo, le aparece al delivery en su celu.</p>
 </div>
 <button onclick="hablar()">🎤 HABLARLE</button>
 <button class="amarillo" onclick="responder('🏃 Ahí voy, ya bajo')">🏃 AHÍ VOY</button>
@@ -47,7 +41,6 @@
 
 <button class="sec" onclick="toggleHistorial()">🕘 Ver historial</button>
 <div id="historial" class="historial"></div>
-<p style="font-size:11px;color:#555;margin-top:12px">Dejá el panel abierto para que suene. Si lo cerrás, te llega por Telegram.</p>
 </div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4",authDomain:"family-game-show.firebaseapp.com",projectId:"family-game-show",storageBucket:"family-game-show.appspot.com",messagingSenderId:"1093862512261",appId:"1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3"};
@@ -55,44 +48,70 @@ firebase.initializeApp(firebaseConfig); const db=firebase.firestore();
 const params=new URLSearchParams(location.search);
 const casaId=(params.get('panel')||params.get('casa')||'').trim()||'timbre-003';
 document.getElementById('codigoPanel').textContent=casaId;
-let activo=true, audioCtx=null, sonando=null, pc=null, miStream=null, primerCarga=true, puerta=null;
+let activo=true, audioCtx=null, timerSonido=null, pc=null, miStream=null, primerCarga=true, puerta=null, tgGuardado=false;
 async function cargar(){
   try{
     const d=await db.collection('timbre_config').doc(casaId).get();
-    if(d.exists){ const x=d.data(); if(x.tgChatId) document.getElementById('inpTelegram').value=x.tgChatId; if(x.activo!==undefined){ activo=x.activo; actualizarOnOff(); } if(x.puerta){ puerta=x.puerta; document.getElementById('txtPuerta').textContent='✅ Puerta guardada'; } }
+    if(d.exists){ const x=d.data(); if(x.tgChatId){ document.getElementById('inpTelegram').value=x.tgChatId; tgGuardado=true; } if(x.activo!==undefined){ activo=x.activo; actualizarOnOff(); } if(x.puerta){ puerta=x.puerta; } }
+    actualizarConfigVisible();
   }catch(e){}
+  // ESCUCHA SOLA, sin botón
+  activarPanel();
 }
-function actualizarOnOff(){ const b=document.getElementById('btnOnOff'); const c=document.getElementById('estadoChip'); if(activo){ b.textContent='✅ ACTIVADO - Apretá para DESACTIVAR'; b.className='verde'; c.textContent='● ACTIVADO'; c.style.color='#00c853'; c.style.borderColor='#00c853'; } else { b.textContent='🔴 DESACTIVADO - Apretá para ACTIVAR'; b.className='rojo'; c.textContent='● DESACTIVADO'; c.style.color='#ff4444'; c.style.borderColor='#ff4444'; } }
-async function guardarTelegram(){ const id=document.getElementById('inpTelegram').value.trim(); await db.collection('timbre_config').doc(casaId).set({tgChatId:id},{merge:true}); try{ await db.collection('mesuena_stock').doc(casaId).set({tgChatId:id},{merge:true}); }catch(e){} alert('Telegram guardado'); }
-function guardarPuerta(){ if(!navigator.geolocation) return alert('Tu celu no deja usar ubicación'); navigator.geolocation.getCurrentPosition(async p=>{ puerta={lat:p.coords.latitude, lng:p.coords.longitude}; await db.collection('timbre_config').doc(casaId).set({puerta},{merge:true}); document.getElementById('txtPuerta').textContent='✅ Puerta guardada acá. Ahora si tocan desde lejos te avisa.'; }, ()=>alert('Dale permiso de ubicación')); }
+function actualizarConfigVisible(){
+  const tieneTodo = tgGuardado && puerta;
+  document.getElementById('bloqueConfig').style.display = tieneTodo ? 'none' : 'block';
+  document.getElementById('txtConfigLista').style.display = tieneTodo ? 'block' : 'none';
+}
+function mostrarConfig(){ document.getElementById('bloqueConfig').style.display='block'; document.getElementById('txtConfigLista').style.display='none'; }
+function actualizarOnOff(){ const b=document.getElementById('btnOnOff'); const c=document.getElementById('estadoChip'); if(activo){ b.textContent='✅ ACTIVADO - Desactivar'; b.className='verde'; c.textContent='● ACTIVADO'; c.style.color='#00c853'; } else { b.textContent='🔴 DESACTIVADO - Activar'; b.className='rojo'; c.textContent='● DESACTIVADO'; c.style.color='#ff4444'; } }
+async function guardarTelegram(){ const id=document.getElementById('inpTelegram').value.trim(); if(!id) return; await db.collection('timbre_config').doc(casaId).set({tgChatId:id},{merge:true}); tgGuardado=true; actualizarConfigVisible(); alert('Telegram guardado'); }
+function guardarPuerta(){ if(!navigator.geolocation) return alert('Sin ubicación'); navigator.geolocation.getCurrentPosition(async p=>{ puerta={lat:p.coords.latitude, lng:p.coords.longitude}; await db.collection('timbre_config').doc(casaId).set({puerta},{merge:true}); actualizarConfigVisible(); alert('Puerta guardada'); }, ()=>alert('Dale permiso')); }
 async function toggleTimbre(){ activo=!activo; await db.collection('timbre_config').doc(casaId).set({activo},{merge:true}); actualizarOnOff(); }
-function probarSonido(){ try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value=880; g.gain.value=0.4; o.start(); o.stop(audioCtx.currentTime+1); }catch(e){} }
-function sonar(){ try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); if(sonando) return; sonando=setInterval(()=>{ const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value=880; g.gain.setValueAtTime(0.4,audioCtx.currentTime); o.start(); o.stop(audioCtx.currentTime+0.6); if(navigator.vibrate) navigator.vibrate([300,200,300]); },1000); }catch(e){} }
-function silenciar(){ if(sonando){clearInterval(sonando); sonando=null;} document.getElementById('avisoToco').style.display='none'; }
+// SONIDO COMO ANTES: suena 4 veces, para. Si nadie atiende en 25 seg, suena 4 veces más y para.
+function sonar(){
+  try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); }catch(e){ return; }
+  if(timerSonido) return;
+  let rondas=0;
+  function bip(){ const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value=880; g.gain.value=0.35; o.start(); o.stop(audioCtx.currentTime+0.5); if(navigator.vibrate) navigator.vibrate([250]); }
+  function ronda(){
+    let n=0; const iv=setInterval(()=>{ bip(); n++; if(n>=4){ clearInterval(iv); rondas++; if(rondas<2){ setTimeout(()=>{ if(document.getElementById('avisoToco').style.display==='block') ronda(); else { timerSonido=null; } }, 20000); } else timerSonido=null; } }, 1200);
+  }
+  timerSonido=true; ronda();
+}
+function silenciar(){ timerSonido=null; document.getElementById('avisoToco').style.display='none'; }
 function toggleHistorial(){ const h=document.getElementById('historial'); h.style.display=h.style.display==='block'?'none':'block'; }
-async function responder(t){ await db.collection('mesuena_respuestas').add({casaId, texto:t, fecha:Date.now()}); alert('Enviado: '+t); }
-async function hablar(){ try{ if(!miStream) miStream=await navigator.mediaDevices.getUserMedia({audio:true}); if(pc) miStream.getTracks().forEach(tr=>pc.addTrack(tr, miStream)); alert('🎤 Ya podés hablarle'); }catch(e){ alert('No pude prender el mic: '+e.message); } }
+async function responder(t){ await db.collection('mesuena_respuestas').add({casaId, texto:t, fecha:Date.now()}); }
+async function hablar(){ try{ if(!miStream) miStream=await navigator.mediaDevices.getUserMedia({audio:true}); if(pc) miStream.getTracks().forEach(tr=>pc.addTrack(tr, miStream)); alert('🎤 Ya podés hablarle'); }catch(e){ alert('Mic: '+e.message); } }
 function copiarAlias(){ if(!window.aliasActual) return; navigator.clipboard.writeText(window.aliasActual); alert('Copiado: '+window.aliasActual); }
-async function subirComprobante(e){ const file=e.target.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=async ()=>{ const img=document.getElementById('imgComprobante'); img.src=reader.result; img.style.display='block'; document.getElementById('btnCompartirComprobante').style.display='block'; await db.collection('mesuena_comprobantes').add({casaId, alias:window.aliasActual||'', foto:reader.result, fecha:Date.now()}); alert('Comprobante guardado. Cuando lo atiendas, mostrale esta pantalla.'); }; reader.readAsDataURL(file); }
-async function compartirComprobante(){ const img=document.getElementById('imgComprobante'); if(!img.src) return; try{ const res=await fetch(img.src); const blob=await res.blob(); const file=new File([blob],'comprobante.png',{type:'image/png'}); await navigator.share({title:'Comprobante ME SUENA', text:'Te transferí a '+window.aliasActual, files:[file]}); }catch(e){ alert('No pude compartir, mostrá la pantalla del comprobante.'); } }
+async function subirComprobante(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=async ()=>{
+    const img=document.getElementById('imgComprobante'); img.src=reader.result; img.style.display='block';
+    // Lo guarda Y lo manda al delivery para que lo vea en SU pantalla
+    await db.collection('mesuena_comprobantes').add({casaId, alias:window.aliasActual||'', foto:reader.result, fecha:Date.now()});
+    await db.collection('mesuena_respuestas').add({casaId, texto:'💸 Te transferí a '+window.aliasActual+'. Acá está el comprobante.', foto:reader.result, fecha:Date.now()});
+    alert('Comprobante enviado. Ya le aparece al delivery en su pantalla.');
+  };
+  reader.readAsDataURL(file);
+}
 function distancia(a,b){ const R=6371000, dLat=(b.lat-a.lat)*Math.PI/180, dLng=(b.lng-a.lng)*Math.PI/180; const s=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(s)); }
 async function activarPanel(){
-  try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); }catch(e){}
-  document.getElementById('btnEscuchar').textContent='✅ ESCUCHANDO... dejá abierto';
   db.collection('mesuena_llamados').where('casaId','==',casaId).onSnapshot(s=>{
     s.docChanges().forEach(ch=>{ if(ch.type==='added'){ const d=ch.doc.data(); if(primerCarga && Date.now()-d.fecha>30000) return;
-      let txtUbi=''; if(puerta && d.ubi){ const m=Math.round(distancia(puerta, d.ubi)); txtUbi = m<100 ? '📍 Está en tu puerta ('+m+'m)' : '⚠️ NO está en tu puerta, está a '+m+'m'; } else if(puerta && !d.ubi){ txtUbi='📍 No compartió ubicación'; }
+      let txtUbi=''; if(puerta && d.ubi){ const m=Math.round(distancia(puerta, d.ubi)); txtUbi = m<100 ? '📍 Está en tu puerta ('+m+'m)' : '⚠️ NO está en tu puerta, está a '+m+'m'; }
       document.getElementById('avisoToco').style.display='block';
       document.getElementById('textoToco').textContent='🔔 '+(d.nombre||'Alguien');
       document.getElementById('mensajeToco').textContent=d.mensaje||'Tocó el timbre';
       document.getElementById('ubiToco').textContent=txtUbi;
       if(d.aliasTransfer){ document.getElementById('cajaAlias').style.display='block'; document.getElementById('aliasDeliveryTexto').textContent=d.aliasTransfer; window.aliasActual=d.aliasTransfer; } else { document.getElementById('cajaAlias').style.display='none'; }
-      const h=document.getElementById('historial');
-      h.innerHTML='<div class="llamado">🔔 <b>'+(d.nombre||'Alguien')+'</b> - '+new Date(d.fecha).toLocaleTimeString()+'<br>'+(d.mensaje||'')+'<br>'+(d.aliasTransfer?'💸 Alias: '+d.aliasTransfer+'<br>':'')+txtUbi+'</div>'+h.innerHTML;
+      const h=document.getElementById('historial'); h.innerHTML='<div class="llamado">🔔 <b>'+(d.nombre||'Alguien')+'</b> - '+new Date(d.fecha).toLocaleTimeString()+'<br>'+(d.mensaje||'')+'</div>'+h.innerHTML;
       sonar();
     }});
     primerCarga=false;
   });
+  // Video: escucha oferta Y candidatos, por eso antes no se veía
   db.collection('mesuena_video').doc(casaId).onSnapshot(async snap=>{
     if(!snap.exists) return; const d=snap.data(); if(!d.offer || pc) return;
     pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
@@ -101,6 +120,8 @@ async function activarPanel(){
     await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
     const answer=await pc.createAnswer(); await pc.setLocalDescription(answer);
     await db.collection('mesuena_video').doc(casaId).set({answer:{type:answer.type, sdp:answer.sdp}},{merge:true});
+    // Escucha los candidatos del visitante
+    db.collection('mesuena_video').doc(casaId).collection('visitante').onSnapshot(s=>{ s.docChanges().forEach(async ch=>{ if(ch.type==='added'){ try{ await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }catch(e){} } }); });
   });
 }
 cargar();
