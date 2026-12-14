@@ -2,19 +2,17 @@
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ME SUENA - Panel</title>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:12px}.card{width:100%;max-width:460px;text-align:center;background:#151515;padding:20px;border-radius:16px}.big{font-size:48px}button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;width:100%;margin-top:10px;cursor:pointer}button.sec{background:#222;color:#fff;border:1px solid #444}.aviso{background:#0a2e29;border:2px solid #00f5d4;border-radius:12px;padding:16px;margin:12px 0;display:none}.aviso h2{color:#00f5d4}.llamado{background:#222;border-radius:10px;padding:10px;margin:8px 0;text-align:left;font-size:14px}#debug{background:#111;border:1px solid #333;border-radius:8px;padding:8px;margin-top:10px;font-size:11px;color:#aaa;word-break:break-all;text-align:left}</style></head><body>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#000;color:#fff;display:flex;justify-content:center;padding:12px}.card{width:100%;max-width:460px;text-align:center;background:#151515;padding:20px;border-radius:16px}button{background:#00f5d4;color:#000;border:0;padding:16px;border-radius:30px;font-weight:900;width:100%;margin-top:10px;cursor:pointer}button.sec{background:#222;color:#fff;border:1px solid #444}.aviso{background:#0a2e29;border:2px solid #00f5d4;border-radius:12px;padding:16px;margin:12px 0;display:none}.aviso img{width:100%;border-radius:12px;margin-top:10px;background:#000}.llamado{background:#222;border-radius:10px;padding:10px;margin:8px 0;text-align:left;font-size:14px}.llamado img{width:100%;border-radius:8px;margin-top:6px}#debug{background:#111;border:1px solid #333;border-radius:8px;padding:8px;margin-top:10px;font-size:11px;color:#aaa;text-align:left}</style></head><body>
 <div class="card">
-<div class="big">🔔</div>
-<h1 id="tituloPanel">ME SUENA - Panel</h1>
+<div style="font-size:48px">🔔</div><h1 id="tituloPanel">ME SUENA - Panel</h1>
 <p id="estadoPanel" style="color:#aaa;margin:10px 0">Panel sin activar</p>
 <div><span id="codigoPanel" style="display:inline-block;background:#222;border:1px solid #00f5d4;color:#00f5d4;padding:4px 12px;border-radius:20px;font-weight:900;font-size:12px">---</span></div>
-<button id="btnActivar" onclick="activarPanel()">🔔 ACTIVAR PANEL - ESCUCHAR TIMBRE</button>
-<button class="sec" onclick="probarSonido()">🔊 PROBAR SONIDO - ¿Se escucha?</button>
-<button class="sec" onclick="simularToque()">🧪 SIMULAR TOQUE - Probar sin otro celu</button>
-<div id="avisoToco" class="aviso"><h2>🔔 ¡TOCARON EL TIMBRE!</h2><p id="textoToco" style="margin:8px 0">Alguien está en tu puerta</p><button onclick="silenciar()">✅ YA LO ATIENDO - SILENCIAR</button></div>
+<button id="btnActivar" onclick="activarPanel()">🔔 ACTIVAR PANEL</button>
+<button class="sec" onclick="probarSonido()">🔊 PROBAR SONIDO</button>
+<button class="sec" onclick="simularToque()">🧪 SIMULAR TOQUE CON FOTO</button>
+<div id="avisoToco" class="aviso"><h2>🔔 ¡TOCARON EL TIMBRE!</h2><p id="textoToco">Alguien está en tu puerta</p><img id="fotoToco" style="display:none"><button onclick="silenciar()">✅ YA LO ATIENDO - SILENCIAR</button></div>
 <div id="listaLlamados"></div>
-<div id="debug">Debug: esperando activar...</div>
-<p style="font-size:12px;color:#666;margin-top:14px">Dejá esta página abierta. Cuando toquen, suena acá.</p>
+<div id="debug">Debug: esperando...</div>
 </div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBu3sYrZ4s0oKba3R7a_hEFwkc2y0Vnyd4",authDomain:"family-game-show.firebaseapp.com",projectId:"family-game-show",storageBucket:"family-game-show.appspot.com",messagingSenderId:"1093862512261",appId:"1:1093862512261:web:6c7d5a3a7c0a6c9d8e1f2a3"};
@@ -24,75 +22,36 @@ const casaId=(params.get('panel')||params.get('casa')||'').trim()||'timbre-003';
 document.getElementById('codigoPanel').textContent=casaId;
 document.getElementById('tituloPanel').textContent='ME SUENA - '+casaId;
 let audioCtx=null, sonando=null, escuchando=false, primerCarga=true;
-function debug(t){ document.getElementById('debug').textContent='Debug: '+t+' | casaId='+casaId+' | '+new Date().toLocaleTimeString(); }
-function probarSonido(){
-  try{
-    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    audioCtx.resume();
-    const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
-    o.connect(g); g.connect(audioCtx.destination);
-    o.frequency.value=880; o.type='sine';
-    g.gain.value=0.4; o.start(); o.stop(audioCtx.currentTime+1);
-    if(navigator.vibrate) navigator.vibrate([300,200,300]);
-    alert('¿Se escuchó el bip? Si no se escuchó, subí el volumen o sacalo de silencio.');
-  }catch(e){ alert('Error sonido: '+e.message); }
-}
-function mostrarToco(nombre,msg){
+function debug(t){ document.getElementById('debug').textContent='Debug: '+t; }
+function probarSonido(){ try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value=880; g.gain.value=0.4; o.start(); o.stop(audioCtx.currentTime+1); }catch(e){} }
+function sonar(){ try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); if(sonando) return; sonando=setInterval(()=>{ const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value=880; g.gain.setValueAtTime(0.4,audioCtx.currentTime); o.start(); o.stop(audioCtx.currentTime+0.6); if(navigator.vibrate) navigator.vibrate([300,200,300]); },1000); }catch(e){} }
+function silenciar(){ if(sonando){clearInterval(sonando); sonando=null;} document.getElementById('avisoToco').style.display='none'; }
+function mostrarToco(nombre,msg,foto){
   document.getElementById('avisoToco').style.display='block';
   document.getElementById('textoToco').textContent='🔔 '+nombre+' está en tu puerta. '+msg;
+  const img=document.getElementById('fotoToco');
+  if(foto){ img.src=foto; img.style.display='block'; } else { img.style.display='none'; }
   const lista=document.getElementById('listaLlamados');
-  lista.innerHTML='<div class="llamado">🔔 <b>'+nombre+'</b> - '+new Date().toLocaleTimeString()+'<br>'+msg+'</div>'+lista.innerHTML;
+  lista.innerHTML='<div class="llamado">🔔 <b>'+nombre+'</b> - '+new Date().toLocaleTimeString()+'<br>'+msg+(foto?'<img src="'+foto+'">':'')+'</div>'+lista.innerHTML;
   sonar();
 }
-function sonar(){
-  try{
-    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    audioCtx.resume();
-    if(sonando) return;
-    sonando=setInterval(()=>{
-      const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
-      o.connect(g); g.connect(audioCtx.destination);
-      o.frequency.value=880; o.type='sine';
-      g.gain.setValueAtTime(0.4, audioCtx.currentTime);
-      o.start(); o.stop(audioCtx.currentTime+0.6);
-      if(navigator.vibrate) navigator.vibrate([300,200,300]);
-    }, 1000);
-  }catch(e){ debug('Error sonar: '+e.message); }
-}
-function silenciar(){ if(sonando){clearInterval(sonando); sonando=null;} document.getElementById('avisoToco').style.display='none'; }
-async function simularToque(){
-  // Escribe un toque falso en la MISMA colección que usa timbre.html, para ver si el panel lo escucha
-  debug('Simulando toque...');
-  await db.collection('mesuena_llamados').add({casaId:casaId, nombre:'PRUEBA', mensaje:'Toque de prueba', esDelivery:false, texto:'Prueba', fecha:Date.now(), visto:false});
-  debug('Toque de prueba escrito, esperando que llegue...');
-}
+async function simularToque(){ await db.collection('mesuena_llamados').add({casaId:casaId, nombre:'PRUEBA', mensaje:'Toque de prueba', foto:'', fecha:Date.now(), visto:false}); debug('Simulación enviada'); }
 async function activarPanel(){
   try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); }catch(e){}
   document.getElementById('estadoPanel').textContent='✅ ESCUCHANDO - Dejá abierto.';
   document.getElementById('estadoPanel').style.color='#00f5d4';
-  document.getElementById('btnActivar').textContent='✅ PANEL ACTIVO - ESCUCHANDO...';
-  debug('Activando escucha...');
   if(escuchando) return; escuchando=true;
-  // ARREGLO: sin orderBy ni limit, solo where. Así Firebase no pide índice y no se traba.
   db.collection('mesuena_llamados').where('casaId','==',casaId).onSnapshot(snap=>{
-    debug('Snapshot llegó, cambios: '+snap.docChanges().length+' | primerCarga='+primerCarga);
     snap.docChanges().forEach(ch=>{
       if(ch.type==='added'){
         const d=ch.doc.data();
-        debug('Llegó toque de: '+(d.nombre||'?')+' fecha:'+d.fecha+' ahora:'+Date.now());
-        // En la primera carga, ignora los viejos de más de 30 seg
         if(primerCarga && Date.now()-d.fecha>30000) return;
-        mostrarToco(d.nombre||'Alguien', d.mensaje||'');
+        debug('Llegó toque de '+(d.nombre||'?')+' foto: '+(d.foto?'SI':'NO'));
+        mostrarToco(d.nombre||'Alguien', d.mensaje||'', d.foto||'');
       }
     });
     primerCarga=false;
-  }, err=>{
-    debug('ERROR ESCUCHANDO: '+err.message);
-    alert('Error escuchando: '+err.message);
-  });
-  try{
-    const doc=await db.collection('mesuena_stock').doc(casaId).get();
-    if(doc.exists && doc.data().dueno) document.getElementById('tituloPanel').textContent='ME SUENA - '+doc.data().dueno+' ('+casaId+')';
-  }catch(e){}
+  }, err=>{ debug('ERROR: '+err.message); });
+  try{ const doc=await db.collection('mesuena_stock').doc(casaId).get(); if(doc.exists && doc.data().dueno) document.getElementById('tituloPanel').textContent='ME SUENA - '+doc.data().dueno+' ('+casaId+')'; }catch(e){}
 }
 </script></body></html>
